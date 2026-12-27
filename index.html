@@ -6,8 +6,9 @@
   <title>Daniel Ott — Aerospace Engineering Portfolio</title>
   <meta name="description" content="Portfolio of Daniel Ott, aerospace engineering student at Caltech. Morphing nose cone research (ISEF Grand Award), thrust vector control rockets, precision machining, and more.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 8 L28 16 L4 24 Z' fill='none' stroke='%231e5aa8' stroke-width='2'/%3E%3C/svg%3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+r+IkK7+C8hU6DBMnkAkaHvHbI5t2sIJOdHHARf1J9E='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; frame-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1b2e" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Daniel Ott — Aerospace Engineering Portfolio">
@@ -27,6 +28,36 @@
       if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
+  <style>
+    .card-preview { position:relative; }
+    .card-preview .alternate { position:absolute; inset:0; opacity:0; pointer-events:none; }
+    .card-preview span {
+      position:absolute; bottom:8px; left:8px; background:#0d1b2eef; color:#fff;
+      padding:5px 9px; font:500 .68rem var(--font-mono); letter-spacing:.065em; text-transform:uppercase;
+    }
+    .card:focus-visible .alternate { opacity:1; }
+    @media (hover:hover) and (pointer:fine) {
+      .card:hover .alternate { opacity:1; }
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      .card-preview .alternate { transition:opacity .32s ease; }
+    }
+    .pcb-preview canvas {
+      position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+      background:radial-gradient(ellipse at 50% 38%,#f9fbfe,#cedae8);
+    }
+    .pcb-preview canvas[hidden] { display:none; }
+    .card.wip .card-media {
+      color:var(--accent); opacity:1;
+      background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),var(--paper-raised);
+      background-size:16px 16px;
+    }
+    .wip .card-media svg { width:100%; height:auto; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
+    .wip .detail { stroke:var(--progress); }
+    .wip .guide { stroke-width:1; opacity:.55; stroke-dasharray:4 4; }
+    .wip .card-meta { flex-wrap:wrap; }
+  </style>
+  <script src="js/earbud-preview.js?v=level-tilt" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -83,14 +114,14 @@
         </div>
         <div class="about-grid">
           <div class="reveal">
-            <p>I'm an incoming aerospace engineering undergraduate at Caltech, and I spend all day, every day designing, building, and testing my own engineering projects. My work spans the full cycle: CFD simulation, CAD design, engineering drawings, machining, assembly, and physical testing.</p>
-            <p>My morphing nose cone research earned a <strong>4th place Grand Award at the 2025 International Science and Engineering Fair</strong> and was tested in the University of Wisconsin&ndash;Madison wind tunnel. Along the way I've collaborated with the engineers and machinists at Fastenal, built vacuum chamber hardware at NCD Technologies, taught myself to machine, and I'm currently restoring a 500-lb metal lathe and chasing high-speed FDM 3D printing.</p>
+            <p>I'm an aerospace engineering undergraduate at Caltech, and I spend all day, every day designing, building, and testing my own engineering projects. My work spans the full cycle: CFD simulation, CAD design, engineering drawings, machining, assembly, and physical testing.</p>
+            <p>My morphing nose cone research earned a <strong>4th place Grand Award at the 2025 International Science and Engineering Fair</strong> and was tested in the University of Wisconsin&ndash;Madison wind tunnel. Along the way I've collaborated with the engineers and machinists at Fastenal, built vacuum chamber hardware at NCD Technologies, taught myself to machine, and started restoring a 500-lb metal lathe. I'm also exploring high-speed FDM 3D printing.</p>
           </div>
           <figure class="reveal">
             <div class="media-frame">
               <!-- Looping section view of the morphing mechanism; main.js
                    pauses autoplay for prefers-reduced-motion users -->
-              <video autoplay muted loop playsinline preload="metadata"
+              <video muted loop playsinline controls preload="metadata"
                      width="1600" height="668" data-autoplay
                      poster="assets/img/nose-cone/internal-poster.webp"
                      aria-label="Looping animation: section view of the morphing nose cone mechanism extending">
@@ -160,7 +191,7 @@
                      style="--crop-y: 42%;"
                      poster="assets/img/tvc/first-firing-poster.webp"
                      aria-label="First successful firing of the thrust vector control system">
-                <source src="assets\video\tvc\first-firing.mp4" type="video/mp4">
+                <source src="assets/video/tvc/first-firing.mp4" type="video/mp4">
               </video>
             </div>
             <div class="card-body">
@@ -180,7 +211,7 @@
                      style="--crop-y: 52%;"
                      poster="assets/img/printing/test-platform-poster.webp"
                      aria-label="The custom FDM test platform mid-print">
-                <source src="assets\video\printing\test-platform.mp4" type="video/mp4">
+                <source src="assets/video/printing/test-platform.mp4" type="video/mp4">
               </video>
             </div>
             <div class="card-body">
@@ -201,46 +232,88 @@
             <div class="card-body">
               <div class="card-meta">
                 <span class="prj">PRJ-005</span>
-                <span>2025 &middot; <span class="status-badge">In progress</span></span>
+                <span>2025 &middot; <span class="status-badge paused">On pause</span></span>
               </div>
               <h3 class="card-title">Lathe Restoration</h3>
               <p class="card-desc">Bringing a rough second-hand 500-lb metal lathe back to life — full teardown and cleaning, plus a custom heavy-duty table with an integrated coolant tank and a future CNC conversion.</p>
             </div>
           </a>
 
-          <!-- Under construction: not yet linked (see .card.wip in style.css) —
-               remove the "wip" class and swap this back to an <a href="projects/mach1-rc-plane.html">
-               once the page has enough content to be worth visiting. -->
-          <div class="card wip reveal" aria-disabled="true">
-            <div class="card-media">
-              <!-- TODO(media): assets/img/mach1/concept.webp -->
-              <div class="media-pending ar-16x9" data-kind="to be announced"></div>
+          <a class="card reveal" href="projects/fsri-biosensors.html">
+            <div class="card-media card-preview pcb-preview">
+              <img src="assets/img/fsri/card-level.webp" alt="Assembled earbud PCB with USB-C connector and onboard electronics" width="1920" height="1080" loading="lazy">
+              <canvas width="1280" height="720" hidden aria-hidden="true"></canvas>
             </div>
             <div class="card-body">
               <div class="card-meta">
                 <span class="prj">PRJ-006</span>
-                <span>Summer 2026 &middot; <span class="status-badge">In progress</span></span>
+                <span>2026 &middot; <span class="status-badge ok">Complete</span></span>
               </div>
-              <h3 class="card-title">Mach 1 RC Plane</h3>
-              <p class="card-desc">A team of Caltech aerospace students are working to break the speed of sound with a radio-controlled plane to win the Boom Supersonic competition.</p>
+              <h3 class="card-title">Biostimulant Earbud</h3>
+              <p class="card-desc">I designed the electronics for a research earbud that pairs audio playback with vagus nerve stimulation, from the first breadboard tests to a four-layer PCB in KiCad.</p>
             </div>
-          </div>
+          </a>
 
-          <!-- Under construction: not yet linked, see note above. -->
-          <div class="card wip reveal" aria-disabled="true">
-            <div class="card-media">
-              <!-- TODO(media): assets/img/fsri/placeholder.webp -->
-              <div class="media-pending ar-16x9" data-kind="to be announced"></div>
+          <a class="card reveal" href="projects/parsec-gse.html">
+            <div class="card-media card-preview">
+              <img src="assets/img/parsec/card-top.webp" alt="Monolith upper plate with valves, pressure transducers and tubing" width="1920" height="1080" loading="lazy">
+              <span aria-hidden="true">Top plate</span>
+              <div class="alternate" aria-hidden="true">
+                <img src="assets/img/parsec/card-bottom.webp" alt="" width="1920" height="1080" loading="lazy">
+                <span>Bottom plate</span>
+              </div>
             </div>
             <div class="card-body">
               <div class="card-meta">
                 <span class="prj">PRJ-007</span>
-                <span>2026 &middot; <span class="status-badge">Starting soon</span></span>
+                <span>2026 &middot; <span class="status-badge ok">Complete</span></span>
               </div>
-              <h3 class="card-title">Wearable Biosensors</h3>
-              <p class="card-desc">Upcoming research with the Gao group at Caltech on wearable biosensors, through the First-Year Success Research Institute.</p>
+              <h3 class="card-title">Monolith Propellant Feed System</h3>
+              <p class="card-desc">I redesigned the propellant feed system on PARSEC’s rocket engine test stand to make it safer and easier to assemble, then documented all four modules down to the last fitting.</p>
             </div>
-          </div>
+          </a>
+
+          <article class="card wip reveal">
+            <div class="card-media" aria-hidden="true">
+              <svg viewBox="0 0 320 180">
+                <path class="guide" d="M160 12v156M42 146h236M59 28h202M59 22v12m202-12v12"/>
+                <path d="M59 146V45h19v89m164 0V45h19v101M78 51h64m36 0h64M78 80h64m36 0h64M78 58h64m36 0h64M78 73h64m36 0h64"/>
+                <path d="M52 134h216v12H52zM62 146v6h22v-6m152 0v6h22v-6M84 134v-6h152v6M142 42h36v48h-36z"/>
+                <path class="detail" d="M150 33h20v62h-20zM150 45h20m-20 41h20m-17 9 3 9h8l3-9m-7 9v13m-3-11 6 4-6 4 4 2M121 128v-8h78v8"/>
+                <path d="M65 53h7m-7 6h7m-7 67h7m176-73h7m-7 6h7m-7 67h7"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                <span class="prj">PRJ-008</span>
+                <span class="status-badge">Under construction</span>
+              </div>
+              <h3 class="card-title">CNC Machine Design &amp; Build</h3>
+              <p class="card-desc">I’m building a CNC machine from scratch. How much room can I give the workpiece while keeping the frame stiff enough for accurate cuts?</p>
+            </div>
+          </article>
+
+          <article class="card wip reveal">
+            <div class="card-media" aria-hidden="true">
+              <svg viewBox="0 0 320 180">
+                <path class="guide" d="M160 9v161M44 151h232M61 23v128m-5-128h10m-10 128h10"/>
+                <path d="M78 23h164v9H78zM84 32v112h22V32m108 0v112h22V32M78 144h34v7H78zM208 144h34v7h-34z"/>
+                <path d="M84 32l22 28-22 28 22 28-22 28m22-112L84 60l22 28-22 28 22 28M214 32l22 28-22 28 22 28-22 28m22-112-22 28 22 28-22 28 22 28M106 32h108v17H106zM106 49l18-17 18 17 18-17 18 17 18-17 18 17"/>
+                <path class="detail" d="M136 49v8h48v-8m-44 8v19q0 5 7 10c8 6-8 24-21 39h68c-13-15-29-33-21-39q7-5 7-10V57m-40 7h40m-40 8h40m-50 48h60M138 68h-12v29h12m44-29h12v29h-12"/>
+              </svg>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                <span class="prj">PRJ-009</span>
+                <span class="status-badge">Under construction</span>
+              </div>
+              <h3 class="card-title">Megalith Test Stand</h3>
+              <p class="card-desc">PARSEC wants Megalith to be the last test stand we ever have to build. The challenge is making it large enough for the biggest rocket engine we can envision while still accommodating our smaller engines.</p>
+            </div>
+          </article>
+
+          <div class="card wip reveal mono" style="align-items:center;justify-content:center;min-height:9rem;color:var(--ink-soft)">Coming soon&hellip;</div>
+
 
         </div>
       </div>
@@ -271,9 +344,9 @@
             <span class="src">Winona Post &mdash; Winona, MN</span>
             <span class="what">News article from the paper near Fastenal's headquarters.</span>
           </a>
-          <a class="press-item" href="https://www.gao.caltech.edu/" rel="noopener" target="_blank">
-            <span class="src">Gao Research Group</span>
-            <span class="what">The Caltech lab I'm joining for FSRI &mdash; wearable biosensors.</span>
+          <a class="press-item" href="https://www.parsec.caltech.edu/" rel="noopener" target="_blank">
+            <span class="src">PARSEC at Caltech</span>
+            <span class="what">I redesigned the propellant feed system for Monolith, the team&rsquo;s liquid rocket engine test stand.</span>
           </a>
           <a class="press-item" href="https://www.caltech.edu/" rel="noopener" target="_blank">
             <span class="src">Caltech</span>

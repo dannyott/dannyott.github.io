@@ -50,55 +50,116 @@
     revealEls.forEach(function (el) { el.classList.add("is-visible"); });
   }
 
-  /* ---------- Lightbox ----------
-     Any <img> inside an element with .zoomable opens full-screen.
-     Esc, click, or the close button dismisses it. */
-  var lightbox = document.createElement("div");
-  lightbox.className = "lightbox";
-  lightbox.setAttribute("role", "dialog");
-  lightbox.setAttribute("aria-modal", "true");
-  lightbox.setAttribute("aria-label", "Enlarged figure");
-  lightbox.innerHTML =
-    '<button class="lightbox-close" type="button" aria-label="Close enlarged figure">&times;</button>' +
-    '<img alt="">';
-  document.body.appendChild(lightbox);
-
-  var lightboxImg = lightbox.querySelector("img");
-  var lastFocus = null;
-
-  function openLightbox(src, alt) {
-    lightboxImg.src = src;
-    lightboxImg.alt = alt || "";
-    lightbox.classList.add("open");
-    document.body.style.overflow = "hidden";
-    lastFocus = document.activeElement;
-    lightbox.querySelector(".lightbox-close").focus();
+  // Account for the sticky header when jumping to a section or tabbing.
+  const header = document.querySelector('.site-header');
+  if (header && window.ResizeObserver) {
+    new ResizeObserver(() => {
+      root.style.setProperty('--header-height', header.offsetHeight + 'px');
+    }).observe(header);
   }
 
-  function closeLightbox() {
-    lightbox.classList.remove("open");
-    lightboxImg.src = "";
-    document.body.style.overflow = "";
-    if (lastFocus) lastFocus.focus();
-  }
+  // A native modal keeps keyboard focus inside the viewer.
+  const box = document.createElement('dialog');
+  box.className = 'lightbox';
+  box.setAttribute('aria-label', 'Enlarged figure');
+  box.innerHTML =
+    '<div class="lightbox-bar">' +
+    '<button type="button" aria-label="Previous page">←</button>' +
+    '<span aria-live="polite"></span>' +
+    '<button type="button" aria-label="Next page">→</button>' +
+    '<button type="button" aria-pressed="false">Zoom in</button>' +
+    '<button type="button" class="lightbox-close" aria-label="Close enlarged figure" autofocus>×</button></div>' +
+    '<div class="lightbox-stage" tabindex="0"><img alt=""></div>';
+  document.body.append(box);
+  const [prev, next, zoom, close] = box.querySelectorAll('button');
+  const status = box.querySelector('span');
+  const stage = box.querySelector('.lightbox-stage');
+  const large = box.querySelector('img');
+  let source, pages, deck, index, overflow;
 
-  document.addEventListener("click", function (e) {
-    var zoomTarget = e.target.closest(".zoomable");
-    if (zoomTarget) {
-      var img = zoomTarget.tagName === "IMG" ? zoomTarget : zoomTarget.querySelector("img");
-      if (img && img.src) {
-        e.preventDefault();
-        openLightbox(img.currentSrc || img.src, img.alt);
-      }
-      return;
+  function setZoom(expanded) {
+    const fitWidth = large.clientWidth;
+    stage.classList.toggle('expanded', expanded);
+    zoom.textContent = expanded ? 'Fit page' : 'Zoom in';
+    zoom.setAttribute('aria-pressed', String(expanded));
+    if (expanded) {
+      large.style.width = Math.max(fitWidth * 1.65, large.naturalWidth) + 'px';
+      stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+      stage.focus({preventScroll:true});
+    } else {
+      large.style.width = '';
+      stage.scrollTop = stage.scrollLeft = 0;
     }
-    if (e.target.closest(".lightbox-close") || e.target === lightbox) {
-      closeLightbox();
+  }
+  function showPage(n) {
+    if (n < 0 || n >= pages.length) return;
+    index = n;
+    const item = pages[n];
+    setZoom(false);
+    if (deck) deck.dispatchEvent(new CustomEvent('reviewpage', {detail:n+1}));
+    const img = deck ? source : item;
+    large.src = img.src;
+    img.setAttribute('aria-label', 'Enlarge ' + img.alt);
+    large.alt = img.alt;
+    prev.hidden = next.hidden = status.hidden = pages.length === 1;
+    const focus = document.activeElement;
+    prev.disabled = n === 0;
+    next.disabled = n === pages.length - 1;
+    status.textContent = deck ? 'Page ' + (n+1) + ' / 74' :
+      (img.closest('figure')?.querySelector('figcaption')?.textContent.trim() || '');
+    if (pages.length === 1) status.textContent = '';
+    if (focus === prev && prev.disabled) next.focus();
+    if (focus === next && next.disabled) prev.focus();
+  }
+  function openImage(img) {
+    if (!box.showModal) { window.location.assign(img.src); return; }
+    source = img;
+    const strip = img.closest('.pdf-preview');
+    deck = img.closest('.deck');
+    pages = deck ? Array(74).fill(img) : strip ? [...strip.querySelectorAll('img.zoomable')] : [img];
+    overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    showPage(deck ? Number(img.dataset.page || 1)-1 : pages.indexOf(img));
+    box.showModal();
+  }
+  document.querySelectorAll('img.zoomable').forEach(img => {
+    img.tabIndex = 0;
+    img.setAttribute('role','button');
+    img.setAttribute('aria-haspopup','dialog');
+    img.setAttribute('aria-label', 'Enlarge ' + img.alt);
+    img.addEventListener('click', () => openImage(img));
+    img.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) openImage(img);
+      }
+    });
+  });
+  prev.onclick = () => showPage(index-1);
+  next.onclick = () => showPage(index+1);
+  zoom.onclick = large.onclick = () => setZoom(!stage.classList.contains('expanded'));
+  close.onclick = () => box.close();
+  stage.onclick = e => { if (e.target === stage) box.close(); };
+  box.addEventListener('keydown', e => {
+    if (stage.classList.contains('expanded') || pages.length < 2) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      showPage(index + (e.key === 'ArrowLeft' ? -1 : 1));
     }
   });
+  box.addEventListener('close', () => {
+    document.body.style.overflow = overflow;
+    large.removeAttribute('src');
+    const current = pages[index];
+    current.focus({preventScroll:true});
+    if (current !== source) current.scrollIntoView({block:'nearest', inline:'nearest'});
+  });
 
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+  document.querySelectorAll('figure video[controls]').forEach((video, i) => {
+    const caption = video.closest('figure').querySelector('figcaption');
+    if (!caption || video.hasAttribute('aria-label')) return;
+    caption.id ||= 'video-caption-' + i;
+    video.setAttribute('aria-labelledby', caption.id);
   });
 
   /* ---------- Video behavior ----------
@@ -110,6 +171,7 @@
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function applyMotionPreference() {
+    if (reducedMotion.matches) document.querySelectorAll("video[data-hover-play]").forEach(v => v.pause());
     document.querySelectorAll("video[data-autoplay]").forEach(function (v) {
       if (reducedMotion.matches) { v.pause(); }
       else { v.play().catch(function () {}); }

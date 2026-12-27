@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wearable Biosensors — Daniel Ott</title>
-  <meta name="description" content="Upcoming FSRI research with the Gao research group at Caltech, working on wearable biosensors.">
+  <title>Biostimulant Earbud — Daniel Ott</title>
+  <meta name="description" content="I designed the electronics for a research earbud that pairs audio playback with vagus nerve stimulation, from the first breadboard tests to a four-layer PCB in KiCad.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 8 L28 16 L4 24 Z' fill='none' stroke='%231e5aa8' stroke-width='2'/%3E%3C/svg%3E">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VKP6CYl8L4lmMJsH2qzKqIoZarT2UYaO29/ny7qJcZw=' 'sha256-utrU1LyKX1uI+sNiyxmyRMf3DiIDz0dW/pyXVXq36A0='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; frame-src https://www.youtube-nocookie.com; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1b2e" media="(prefers-color-scheme: dark)">
-  <meta property="og:title" content="FSRI — Wearable Biosensors — Daniel Ott">
-  <meta property="og:description" content="Upcoming FSRI research with the Gao research group at Caltech, working on wearable biosensors.">
+  <meta property="og:title" content="Biostimulant Earbud — Daniel Ott">
+  <meta property="og:description" content="I designed the electronics for a research earbud that pairs audio playback with vagus nerve stimulation, from the first breadboard tests to a four-layer PCB in KiCad.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://dannyott.github.io/projects/fsri-biosensors.html">
   <meta property="og:image" content="https://dannyott.github.io/assets/img/og-image.jpg">
@@ -26,6 +27,34 @@
       if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
+  <style>
+    .pdf-preview.fit { grid-template-columns:minmax(0,1fr); }
+    .pcb [hidden] { display: none; }
+    .pcb-stage { position: relative; background: linear-gradient(#c9c9de,#9697ae); }
+    .pcb canvas { display:block; width:100%; aspect-ratio:16/9; touch-action:none; cursor:grab; }
+    .pcb canvas:active { cursor:grabbing; }
+    .pcb canvas:focus-visible { outline: 3px solid var(--accent); outline-offset:-4px; }
+    .pcb [data-start] { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); white-space:nowrap; }
+    .pcb button { cursor:pointer; }
+    .pcb-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px; }
+    .pcb-stage.copper { background: radial-gradient(ellipse at center,#152e46,#071421); }
+    .pcb-views { display:flex; flex-wrap:wrap; gap:6px; flex-basis:100%; border-bottom:1px solid var(--line); padding-bottom:12px; }
+    .pcb-views button[aria-pressed="true"] { background:var(--accent);color:var(--accent-contrast); }
+    .pcb-views button::before { content:""; width:10px; height:10px; border-radius:50%; margin-right:7px; background:var(--swatch); border:1px solid currentColor; }
+    .pcb-views button:nth-child(-n+2)::before { display:none; }
+    .pcb-controls button { padding:6px 12px; min-width:44px; color:var(--accent); background:var(--paper-raised); }
+    .pcb-controls label { font-family:var(--font-mono); font-size:.85rem; padding:8px; }
+    .pcb [role=status] { margin:0 0 12px; padding:0 12px; color:var(--ink-soft); font-size:.9rem; }
+    .pcb [role=status]:empty { display:none; }
+    @media(max-width:600px) { .pcb canvas {aspect-ratio: 1.15;} }
+    #poster-talk :is(button,iframe) { width:100%; aspect-ratio:16/9; display:block; border:0; padding:0; }
+    #play-talk { position:relative; background:#0d1b2e; cursor:pointer; }
+    #play-talk img { opacity:.6; }
+    #play-talk span { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#0d1b2e; color:white; border:1px solid white; font:600 clamp(.78rem,2vw,1rem) var(--font-mono); padding:1em 1.2em; white-space:nowrap; }
+    #play-talk:is(:hover,:focus-visible) span { background:#17529e; }
+    #youtube-notice { margin:.5em 0; color:var(--ink-soft); font-size:.84rem; }
+  </style>
+  <script defer src="../js/earbud.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -52,44 +81,320 @@
     <header class="project-header">
       <div class="wrap">
         <div class="project-meta">
-          <span class="prj">PRJ-007</span>
+          <span class="prj">PRJ-006</span>
           <span>2026</span>
           <span>Rev A</span>
-          <span class="status-badge">Starting soon</span>
+          <span class="status-badge ok">Complete</span>
         </div>
-        <h1>Wearable Biosensors</h1>
-        <p class="lede">Through Caltech's First-year Success Research Institute (FSRI), I'll be joining the <a href="https://www.gao.caltech.edu/" rel="noopener" target="_blank">Gao Research Group</a> to work on wearable biosensors &mdash; devices that read what's happening inside the body from its surface.</p>
+        <h1>Biostimulant Earbud</h1>
+        <p class="lede">Could I fit a battery charger, a Bluetooth module, an audio amplifier, and a nerve stimulator behind one ear? Over the summer at Caltech’s <a href="https://www.gao.caltech.edu/" target="_blank" rel="noopener">Gao Research Group</a>, I designed a four-layer circuit board about 30&nbsp;mm long that could play audio and deliver electrical pulses through a pair of electrodes. Our team built the earbud to study whether combining sound with vagus nerve stimulation could help offset motion sickness.</p>
         <div class="tags" aria-label="Disciplines">
-          <span class="tag">Research</span>
-          <span class="tag sim">Biosensors</span>
-          <span class="tag test">Wearable Devices</span>
+          <span class="tag">Circuit Design</span>
+          <span class="tag sim">KiCad</span>
+          <span class="tag make">PCB Layout</span>
         </div>
       </div>
     </header>
+
+    <section aria-label="FSRI poster talk">
+      <div class="wrap">
+        <figure>
+          <div class="media-frame" id="poster-talk">
+            <button type="button" id="play-talk" aria-describedby="youtube-notice">
+              <img src="../assets/img/fsri/card-level.webp" alt="" width="1920" height="1080">
+              <span>▶ &nbsp; Play poster talk</span>
+            </button>
+          </div>
+          <figcaption>Fig 1.0 &mdash; At Caltech’s FSRI poster session, I walk through how we combined audio playback and vagus nerve stimulation in one earbud, from the circuit design to our first working prototype.</figcaption>
+          <p id="youtube-notice" role="status">Pressing Play connects to YouTube and shares your IP address with Google.</p>
+        </figure>
+        <script>
+          // Defer all YouTube requests until the visitor opts in.
+          (() => {
+            const play = document.getElementById('play-talk');
+            play.addEventListener('click', () => {
+              if (location.protocol === 'file:') {
+                document.getElementById('youtube-notice').textContent =
+                  'To play the talk here, open the portfolio through a local web server. YouTube requires a web address for embedded playback.';
+                return;
+              }
+              const frame = document.createElement('iframe');
+              frame.title = 'Daniel Ott’s FSRI poster talk on the biostimulant earbud';
+              frame.referrerPolicy = 'strict-origin';
+              frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+              frame.allowFullscreen = true;
+              frame.src = 'https://www.youtube-nocookie.com/embed/u6vw9GwO3VE?playsinline=1&autoplay=1';
+              play.replaceWith(frame);
+              frame.focus();
+            });
+          })();
+        </script>
+      </div>
+    </section>
+
+    <section aria-label="Interactive circuit board">
+      <div class="wrap">
+        <figure class="pcb reveal">
+          <div class="media-frame">
+            <div class="pcb-stage">
+              <img fetchpriority="high" src="../assets/img/fsri/board.webp" alt="Top of my earbud PCB with the USB-C connector at left and Bluetooth module at right" width="2576" height="1432">
+              <button type="button" class="btn solid" data-start>Explore PCB in 3D</button>
+              <canvas hidden tabindex="0" aria-label="Interactive earbud PCB" aria-describedby="pcb-help"></canvas>
+            </div>
+            <div class="pcb-controls" hidden>
+              <div class="pcb-views" role="group" aria-label="PCB view">
+                <button class="btn" value="board" aria-pressed="true">Assembled</button>
+                <button class="btn" value="stack" aria-pressed="false">All 4 layers</button>
+                <button class="btn" value="0" aria-pressed="false" style="--swatch:#ffaf56">L1 · Front</button>
+                <button class="btn" value="1" aria-pressed="false" style="--swatch:#40dbbb">L2 · Ground</button>
+                <button class="btn" value="2" aria-pressed="false" style="--swatch:#c790ff">L3 · Power</button>
+                <button class="btn" value="3" aria-pressed="false" style="--swatch:#7ca5ff">L4 · Back</button>
+              </div>
+              <button class="btn" value="Top">Top</button>
+              <button class="btn" value="Bottom">Bottom</button>
+              <button class="btn" value="-" aria-label="Zoom out">−</button>
+              <button class="btn" value="+" aria-label="Zoom in">+</button>
+              <button class="btn" value="Reset">Reset</button>
+              <label><input type="checkbox"> Pan</label>
+            </div>
+            <p id="pcb-help" role="status"></p>
+          </div>
+          <figcaption>Fig 1.1 &mdash; My KiCad layout. Select All 4 layers to separate the copper layers, or pick a layer to inspect its routing.</figcaption>
+        </figure>
+      </div>
+    </section>
 
     <section aria-labelledby="s1">
       <div class="wrap">
         <div class="dim-heading">
           <span class="tick left" aria-hidden="true"></span>
-          <h2 class="label" id="s1">1 &mdash; Starting Soon</h2>
+          <h2 class="label" id="s1">1 &mdash; Component Selection</h2>
           <span class="tick right" aria-hidden="true"></span>
         </div>
         <div class="reveal prose">
-          <p>The project hasn't started yet, and research work isn't mine to share ahead of the lab, so this page stays deliberately quiet for now. What I can say: the Gao group builds skin-interfaced sensors that turn sweat and other biomarkers into real-time health data, and I can't wait to contribute.</p>
+          <p>On our first block diagram the microcontroller took up one box. Picking the part that went in that box took considerably longer than drawing it. I needed Bluetooth, USB, a digital audio interface (I²S), and a way to communicate with the electrode driver. Whatever I picked also had to run off a small rechargeable battery and leave room for everything else in the earbud.</p>
+          <p>I started in STM32CubeMX, filtering the STM32 family down to a single part, the STM32WBA25CEU7. It had the peripherals I wanted, came in a package we could solder, and had a <strong>30-week lead time</strong>. So much for getting it built over the summer.</p>
+          <p>Next up was the ESP32-S3. The lab had experience with it, and it checked every box on my list until I got to power consumption. From my initial estimates, it would use <strong>10 to 20 times as much power</strong> as the STM32. With a battery small enough to fit behind an ear, that sent me right back to STM32CubeMX.</p>
+          <p>Eight STM32s later, I found one that was in stock and easy on the battery. That’s when I realized I’d lumped two very different jobs under “Bluetooth” on my checklist. Changing a setting from an iPhone only meant sending a few bytes every once in a while. Streaming music meant keeping the speaker fed with audio the entire time.</p>
+          <p>We chose the ISP2053-AX-RS module with battery life in mind. I initially thought sticking with Bluetooth Low Energy (BLE) meant giving up music streaming from an iPhone. Our postdoc told us we could still pull it off with some clever programming. The tradeoff was that we’d have to do more of the work in firmware to get the audio across.</p>
         </div>
-        <div class="wip-banner reveal">Under construction &mdash; check back soon</div>
+        <aside class="callout reveal" aria-label="About the draft">
+          <span class="mono">Draft &mdash; First Prototype Concept</span>
+          <p>We wrote <em>Parts and Their Motivations</em> to explain the choices behind our first idea for the earbud. We were moving fast enough that we’d already swapped out many of the parts by the time I finished the PCB layout. The document is still a draft. For the parts that actually made it onto the board, see the <a href="#s3">electrical schematic in Section 3</a>.</p>
+        </aside>
+        <a class="doc-link reveal" href="../assets/docs/fsri-research.pdf" target="_blank" rel="noopener">
+          <span class="doc-icon">PDF</span>
+          <span>
+            <span class="doc-title">Biostimulant Earbud &mdash; Parts and Their Motivations (Draft)</span>
+            <span class="doc-meta">9 pages &middot; Early block diagram, component comparisons and open questions &middot; 225 KB</span>
+          </span>
+        </a>
+        <div class="pdf-preview reveal" role="region" aria-label="Biostimulant Earbud &mdash; Parts and Their Motivations preview — scroll sideways for all pages" tabindex="0">
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-1.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 1 of 9" width="1651" height="2136">
+            <figcaption>Page 1 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-2.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 2 of 9" width="1651" height="2136">
+            <figcaption>Page 2 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-3.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 3 of 9" width="1651" height="2136">
+            <figcaption>Page 3 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-4.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 4 of 9" width="1651" height="2136">
+            <figcaption>Page 4 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-5.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 5 of 9" width="1651" height="2136">
+            <figcaption>Page 5 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-6.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 6 of 9" width="1651" height="2136">
+            <figcaption>Page 6 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-7.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 7 of 9" width="1651" height="2136">
+            <figcaption>Page 7 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-8.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 8 of 9" width="1651" height="2136">
+            <figcaption>Page 8 / 9</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/research-9.webp" alt="Biostimulant Earbud &mdash; Parts and Their Motivations, page 9 of 9" width="1651" height="2136">
+            <figcaption>Page 9 / 9</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s2">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s2">2 &mdash; Audio &amp; Stimulation</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>The speaker and the electrodes both needed a signal from the microcontroller, but that was about where the similarities ended. For audio, I compared four amplifiers. We only had one speaker, so I could get away with a mono Class D amplifier. I went with the MAX98357A, which takes digital audio directly over I²S and drives the speaker without a separate audio converter.</p>
+          <p>The electrodes sent us down considerably more rabbit holes. On paper, all we wanted was a <strong>biphasic current pulse</strong>. Current would flow from electrode A to electrode B for the first half of the pulse, then from B to A for the second. I could draw the waveform in about five seconds. Figuring out what to put between the microcontroller and those two electrodes took us quite a bit longer.</p>
+          <p>There were really two problems wrapped up in that little sketch. The resistance at the electrodes changes with how well they contact the ear, so applying a fixed voltage wouldn’t give us a consistent current. We had to control how much current flowed and, independently, which way it flowed.</p>
+          <p>Our first attempt was an H-bridge, the same circuit you’d use to run a DC motor forwards and backwards. If you flip back to page 4 of our parts draft, you’ll find the DRV8874 motor driver and a Howland current pump. The idea was to use the pump to set the current and let the H-bridge take care of reversing it.</p>
+          <p>That led us down the next rabbit hole. If all we needed from the motor driver was the ability to swap two connections, why couldn’t we build our own H-bridge out of individual switches? We drew it out. Each electrode needed a way to connect to the current source and a way to connect to the return. Two electrodes, two possible connections apiece, and suddenly we had four switches to fit and control in an earbud.</p>
+          <p>After several more attempts, we finally settled on the <strong>DAC7750 and a TMUX7212 quad analog switch</strong>. The DAC let me set the current digitally, but its output still only went in one direction. The TMUX gave me all four switches in one package. I wired one pair to send current out through A and back through B, and the other pair to do the opposite.</p>
+          <p>After all that, we’d come full circle. If you trace the connections around U10 on the schematic below, you’ll recognize the H-bridge we started with. The DAC never has to reverse its output. We just swap which electrode sees it.</p>
+        </div>
+        <figure class="reveal">
+          <div class="media-frame"><img class="zoomable" loading="lazy" src="../assets/img/fsri/architecture.webp" alt="Block diagram showing separate audio and electrode paths controlled by one microcontroller" width="1848" height="1356"></div>
+          <figcaption>Fig 2.0 &mdash; Follow the lower branch to the speaker and the upper branch to the electrodes. Both start at the same microcontroller.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="s3">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s3">3 &mdash; Power &amp; Schematic Design</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>The component that complicated the power supply the most was the DAC. The microcontroller and amplifier could run on 3.3&nbsp;V, but the DAC needed enough voltage available to maintain its output as resistance increased. I ended up designing <strong>two separate power supplies around one battery</strong>.</p>
+          <p>The battery voltage changes as it discharges, so I used a buck-boost converter that could step it either up or down to 3.3&nbsp;V. A second converter stepped the battery voltage up to a nominal 32&nbsp;V for the DAC. That’s the supply rail on the schematic. The voltage across the electrodes depends on the load.</p>
+          <p>At the other end of the board I had to get power in, charge the battery, and still be able to program and debug the microcontroller. The top row of the schematic follows the USB-C connector through the protection circuitry and battery charger. The programming pads are tucked into the upper right corner.</p>
+        </div>
+        <a class="doc-link reveal" href="../assets/docs/fsri-schematic.pdf" target="_blank" rel="noopener">
+          <span class="doc-icon">PDF</span>
+          <span>
+            <span class="doc-title">Biostimulant Earbud &mdash; Electrical Schematic</span>
+            <span class="doc-meta">1 page &middot; USB-C, battery management, regulators, audio and electrode driver &middot; 134 KB</span>
+          </span>
+        </a>
+        <div class="pdf-preview fit reveal" role="region" aria-label="Biostimulant Earbud &mdash; Electrical Schematic preview" tabindex="0">
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/schematic-1.webp" alt="Biostimulant Earbud &mdash; Electrical Schematic, page 1 of 1" width="3600" height="2186">
+            <figcaption>Page 1 / 1</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s4">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s4">4 &mdash; From Breadboard to PCB</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>Once we’d checked the circuit on a breadboard, I challenged myself to make the PCB as small as possible. The final board measured just <strong>30.5&nbsp;mm &times; 12&nbsp;mm</strong>. The USB-C receptacle alone takes up most of the width at one end. At the other end sits the Bluetooth module, with its antenna at the edge of the board.</p>
+          <p>I laid out the PCB in KiCad, moving components back and forth between the two sides as I routed the traces. Putting the DAC and switch underneath freed up room on top for the charger and audio circuitry. Several of the resistors and capacitors are 0201 packages &mdash; each one measures just 0.6 &times; 0.3&nbsp;mm.</p>
+          <p>The two sides you can see in the renders are only half the copper layers. I used the first internal layer for ground and split the second into power regions. After several rounds of placement and routing, I exported the four copper layers, solder masks, paste layers, board outline, and drill files and sent the design out for fabrication.</p>
+        </div>
+        <figure class="reveal">
+          <div class="media-frame"><img class="zoomable" loading="lazy" src="../assets/img/fsri/board.webp" alt="USB-C port, charging circuitry and radio module on the component side of the PCB" width="2576" height="1432"></div>
+          <figcaption>Fig 4.0 &mdash; Top side. The USB-C receptacle at left gives a better idea of the scale than the dimensions do.</figcaption>
+        </figure>
+        <figure class="reveal">
+          <div class="media-frame"><img class="zoomable" loading="lazy" src="../assets/img/fsri/board-back.webp" alt="Bottom of the PCB with the square current DAC, switch, inductor and exposed contact pads" width="2576" height="1432"></div>
+          <figcaption>Fig 4.1 &mdash; Bottom side. The large square IC is the DAC7750. The smaller square just to its right is the analog switch.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="s5">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s5">5 &mdash; Electrodes &amp; Prototype Testing</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>We wanted our electrodes to be <strong>flexible enough to conform to the ear and conductive enough to carry the stimulation current</strong>. Silicone gave us the flexibility, so we figured we could mix in fine graphite powder to give it the conductivity. We mixed the two together, poured the mixture into a mold, and let the silicone cure.</p>
+          <p>The electrodes flexed just the way we’d hoped. Then we hooked up the multimeter. Even before we had to worry about how well the electrodes contacted the ear, the resistance of the electrode itself was already too high for our design.</p>
+          <p>To see how much of a difference the material made, we machined a second set of electrodes out of aluminum. We kept the sample geometry the same and took six resistance measurements per material. The graphite-silicone composite averaged <strong>165.0&nbsp;kΩ</strong>. The aluminum averaged <strong>0.9&nbsp;Ω</strong>.</p>
+          <p>We went with aluminum for the prototype. That solved the resistance problem, but we’d given up the flexibility that got us casting our own electrodes in the first place. Finding a material that could do both was still on our list at the end of the summer.</p>
+          <p>Our first resin-printed housing slipped during fit checks, and the thin connection between the earpiece and electronics enclosure had trouble holding together. While my teammates worked through the mechanical revisions, the electronics still had a limitation of their own. A stronger boost converter was one of the changes we identified for the next board revision.</p>
+        </div>
+        <figure class="reveal">
+          <div class="media-frame"><img class="zoomable" loading="lazy" src="../assets/img/fsri/prototype.webp" alt="Finished black earbud with aluminum electrodes and the elongated electronics enclosure" width="1203" height="678"></div>
+          <figcaption>Fig 5.0 &mdash; Our assembled prototype. The two aluminum contacts sit at the earpiece on the left. The long rectangular housing holds the electronics.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="s6">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s6">6 &mdash; FSRI Poster &amp; Presentation</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>I worked on the earbud with Simon Ly and Shriya Nedumaran through Caltech’s First-Year Success Research Institute (FSRI), with Wenjian Li as our mentor. We finished the summer with a wearable prototype and presented our work at the FSRI poster session.</p>
+          <p>The question that got us started is still open. We could compare electrode materials on the bench and check the fit of the housing in the lab. Finding out whether the combination of audio and stimulation actually reduces motion sickness would take a human study.</p>
+        </div>
+        <a class="doc-link reveal" href="../assets/docs/fsri-poster.pdf" target="_blank" rel="noopener">
+          <span class="doc-icon">PDF</span>
+          <span>
+            <span class="doc-title">FSRI Research Poster</span>
+            <span class="doc-meta">1 page &middot; Electrical design, mechanical design and electrode measurements &middot; 28.1 MB</span>
+          </span>
+        </a>
+        <div class="pdf-preview fit reveal" role="region" aria-label="FSRI Research Poster preview" tabindex="0">
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/poster-1.webp" alt="FSRI Research Poster, page 1 of 1" width="3601" height="2700">
+            <figcaption>Page 1 / 1</figcaption>
+          </figure>
+        </div>
+        <a class="doc-link reveal" href="../assets/docs/fsri-slides.pdf" target="_blank" rel="noopener">
+          <span class="doc-icon">PDF</span>
+          <span>
+            <span class="doc-title">FSRI Presentation Slides</span>
+            <span class="doc-meta">7 pages &middot; From the original design objectives to the final prototype &middot; 12.8 MB</span>
+          </span>
+        </a>
+        <p class="mono">Selected slides · The full PDF includes all seven pages.</p>
+        <div class="pdf-preview slides reveal" role="region" aria-label="Selected FSRI presentation slides — scroll sideways" tabindex="0">
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/slides-1.webp" alt="FSRI Presentation Slides, page 1 of 7" width="2100" height="1182">
+            <figcaption>Page 1 / 7</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/slides-2.webp" alt="FSRI Presentation Slides, page 2 of 7" width="2100" height="1182">
+            <figcaption>Page 2 / 7</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/slides-3.webp" alt="FSRI Presentation Slides, page 3 of 7" width="2100" height="1182">
+            <figcaption>Page 3 / 7</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/slides-4.webp" alt="FSRI Presentation Slides, page 4 of 7" width="2100" height="1182">
+            <figcaption>Page 4 / 7</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/slides-6.webp" alt="FSRI Presentation Slides, page 6 of 7" width="2100" height="1182">
+            <figcaption>Page 6 / 7</figcaption>
+          </figure>
+          <figure>
+            <img class="zoomable" loading="lazy" src="../assets/img/fsri/slides-7.webp" alt="FSRI Presentation Slides, page 7 of 7" width="2100" height="1182">
+            <figcaption>Page 7 / 7</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 
     <div class="wrap">
       <nav class="project-nav" aria-label="Project navigation">
-        <a href="mach1-rc-plane.html">
+        <a href="lathe-restoration.html">
           <span class="pn-dir">&larr; Previous</span>
-          <span class="pn-title">Mach 1 RC Plane</span>
+          <span class="pn-title">Lathe Restoration</span>
         </a>
-        <a href="morphing-nose-cone.html" class="next">
+        <a href="parsec-gse.html" class="next">
           <span class="pn-dir">Next &rarr;</span>
-          <span class="pn-title">Morphing Nose Cone</span>
+          <span class="pn-title">Monolith Propellant Feed System</span>
         </a>
       </nav>
     </div>
@@ -104,7 +409,7 @@
         </div>
         <div class="tb-cell">
           <span class="tb-label">Project</span>
-          <span class="tb-value">PRJ-007 &middot; FSRI BIOSENSORS</span>
+          <span class="tb-value">PRJ-006 &middot; BIOSTIMULANT EARBUD</span>
         </div>
         <div class="tb-cell">
           <span class="tb-label">Contact</span>
@@ -121,7 +426,7 @@
       </div>
       <div class="tb-bottom">
         <span>Scale 1:1 &middot; Units SI</span>
-        <span>Rev A &middot; Sheet 8 of 8</span>
+        <span>Rev A &middot; Sheet 7 of 8</span>
         <span>&copy; 2026 Daniel Ott</span>
       </div>
     </div>

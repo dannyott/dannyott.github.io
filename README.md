@@ -1,6 +1,6 @@
 # Daniel Ott — Portfolio
 
-Personal engineering portfolio, built as plain HTML/CSS/JS with an "engineering blueprint" design system — grid-paper backgrounds, dimension-line dividers, and a SolidWorks-style title-block footer. No frameworks, no build step, no external requests (fonts are self-hosted).
+Personal engineering portfolio, built as plain HTML/CSS/JS with an "engineering blueprint" design system — grid-paper backgrounds, dimension-line dividers, and a SolidWorks-style title-block footer. No frameworks, no build step, self-hosted fonts and media. The FSRI player contacts YouTube only after the visitor selects Play.
 
 ## Structure
 
@@ -65,15 +65,11 @@ then visit http://localhost:8000.
   an aspect ratio (`class="ar-16x9"` or `style="aspect-ratio: 16 / 9"`) or a
   zoom above 1. Avoid zoom on videos with visible player controls — it scales
   the control bar too. (The hero portrait keeps its own `--portrait-*` dials.)
-- **Source files** — keep full-resolution originals in `assets/img/heavy/`;
-  the whole folder is gitignored, so raw phone photos/videos (and whatever
-  metadata they carry) never reach GitHub — only the optimized, stripped
-  versions in `assets/img|video|docs/` deploy.
+- **Source files** — store originals and private backups outside the website. A local web server may serve files even when Git ignores them.
 
 ### Security checklist before adding new media
 
-1. Drop raw uploads straight into `assets/img/heavy/` (gitignored) — never
-   commit an unprocessed original.
+1. Review uploads in a separate working folder and copy only sanitized files into the site.
 2. Re-encode videos with `-map_metadata -1` (see above) to strip GPS/location.
 3. Save images through Pillow/WebP rather than copying them — a plain
    `im.save(..., "WEBP")` does not carry EXIF/GPS forward.
@@ -83,6 +79,14 @@ then visit http://localhost:8000.
    should show no `location`/`com.apple.quicktime.location.*` tags, and
    `python -c "from PIL import Image; print(Image.open('f.webp').getexif())"`
    should be empty.
+
+### Privacy checks for future updates
+
+- Keep source downloads outside this folder. Check PowerPoint and Excel copies for embedded files, printer settings, editor and revision IDs, cloud paths and metadata in nested images. Replacing sanitized copies with originals can restore these details.
+- Inspect external links in downloads for ad click identifiers. Check visible content separately, including photos, diagrams, slide notes and PDF text.
+- Use a local poster for third-party video and create the iframe only after the visitor requests playback. Avoid automatic analytics, external fonts, preconnects and remote thumbnails.
+- The content security policy allows local script files and only the specified inline scripts. Prefer external local JS files for new code. If you change an inline script, update its SHA-256 entry in that page’s policy, including whitespace and normalized LF line endings. Check the browser console and verify that the script runs.
+- Inspect the staged Git changes and commit author address before publishing. Cleaning current files does not remove old versions from Git history.
 
 ## Adding a new project
 

@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monolith Propellant Feed System — Daniel Ott</title>
+  <meta name="description" content="I redesigned the propellant feed system on PARSEC’s rocket engine test stand to make it safer and easier to assemble, then documented all four modules down to the last fitting.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 8 L28 16 L4 24 Z' fill='none' stroke='%231e5aa8' stroke-width='2'/%3E%3C/svg%3E">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VKP6CYl8L4lmMJsH2qzKqIoZarT2UYaO29/ny7qJcZw=' 'sha256-+UO1IDIsbibjpUMoul8H8EAgfPMDndW96/hf+G8tyV4=' 'sha256-I5E1tKXsccuHCFdsbe8MEx4wGq+Ct3/XSrXSdYX23zo=' 'sha256-p2T/6bUvzOKqsSnILPvLglCzRVET7WtcY38UCoatRhs='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; frame-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1b2e" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Monolith Propellant Feed System — Daniel Ott">
+  <meta property="og:description" content="I redesigned the propellant feed system on PARSEC’s rocket engine test stand to make it safer and easier to assemble, then documented all four modules down to the last fitting.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dannyott.github.io/projects/parsec-gse.html">
+  <meta property="og:image" content="https://dannyott.github.io/assets/img/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../css/style.css">
+  <script>
+    document.documentElement.classList.add("js");
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
+  <style>
+    .plate-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--s3); margin-block:var(--s3); }
+    .plate-grid figure { margin:0; }
+    .plate-grid img { width:100%; height:auto; display:block; }
+    .plate-grid.photos img { aspect-ratio:1; object-fit:cover; }
+    .plate-grid { align-items:start; }
+    @media(min-width:651px) {
+      .plate-grid.mounts { grid-template-columns:1.68fr 1fr; }
+      .plate-grid.details { grid-template-columns:1.33fr 1fr; }
+      .plate-grid.paths { grid-template-columns:1.2fr 1fr; }
+    }
+    .calculation { margin:var(--s3) 0; padding:var(--s2); border:1px solid var(--line); background:var(--paper-raised); }
+    .calculation summary, .deck button { cursor:pointer; color:var(--accent); }
+    .calculation pre { max-height:25rem; overflow:auto; font: .84rem/1.65 var(--font-mono); tab-size:4; }
+    .calculation a { display:inline-block; margin-top:1rem; font: .88rem var(--font-mono); }
+    .heat { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr); gap:var(--s3); align-items:center; padding:clamp(12px,2vw,28px); margin:var(--s3) 0; border:1px solid var(--line); background:var(--paper-raised); }
+    .heat-flow { display:grid; grid-template-columns:auto minmax(40px,1fr) auto; grid-template-rows:repeat(3,1fr); align-items:center; gap:0 10px; font-size:clamp(.84rem,1.6vw,1.05rem); }
+    .heat-flow svg { grid-area:1/2/4/3; width:100%; height:100%; color:var(--accent); }
+    .heat-flow b { display:block; }
+    .heat-flow .sum { grid-area:1/3/4/4; }
+    .heat-flow .sum b { font-size:1.22em; color:var(--accent); }
+    .heat-flow .source { grid-column:1; padding:.8em 0; }
+    .heat-flow .source span { display:block; font:.85em/1.65 var(--font-mono); color:var(--ink-soft); }
+    .heat-result { border-left:1px solid var(--line); padding-left:var(--s3); }
+    @media(max-width:760px) {
+      .heat { grid-template-columns:1fr; gap:12px; }
+      .heat-result { border-left:0; border-top:1px solid var(--line); padding:16px 0 0; }
+      .heat-flow { column-gap:6px; }
+    }
+    .heat .math { font:1.4rem/1.5 Georgia,serif; margin:.4em 0; color:var(--accent); }
+    .heat small { font: .82rem var(--font-mono); color:var(--ink-soft); }
+    .doc-link .doc-meta { display:block; margin-top:.35rem; }
+    .deck { display:block; padding:clamp(6px,1.6vw,18px); }
+    .deck figure { width:100%; }
+    .deck figcaption { display:grid; align-items:center; grid-template-columns:1fr auto 1fr; font-size:.8rem; }
+    .deck button { padding:8px; justify-self:start; }
+    .deck button:last-child { justify-self:end; }
+    .deck button:disabled { opacity:.45; cursor:default; }
+    .deck select { width:100%; margin-bottom:12px; color:var(--ink); background:var(--paper-raised); border:1px solid var(--line); padding:10px; font: .84rem var(--font-mono); }
+    @media(max-width:480px) { .deck button, .deck figcaption { font-size:.68rem; letter-spacing:0; } }
+    .plate-grid.blanks img { aspect-ratio:1; }
+    .plate-selector {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+      background:var(--paper-raised); border-bottom:1px solid var(--line);
+    }
+    .plate-selector button {
+      display:flex; align-items:center; justify-content:center; gap:var(--s1);
+      min-height:50px; padding:8px 4px; border:0; border-radius:0;
+      font:600 clamp(.68rem,1.6vw,.78rem) var(--font-mono);
+      letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft);
+      background:transparent; cursor:pointer;
+    }
+    .plate-selector button + button { border-left:1px solid var(--line-faint); }
+    .plate-selector button:hover { color:var(--accent); background:var(--accent-soft); }
+    .plate-selector button[aria-pressed="true"] {
+      color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 -3px var(--accent);
+    }
+    .plate-selector button:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; }
+    .plate-selector svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linejoin:round; }
+    .compare-controls[hidden], .plate-grid[hidden] { display:none; }
+    .stand-photo { max-width:370px; margin:0 auto; }
+    .review-table { margin:var(--s3) 0; background:var(--paper-raised); border:1px solid var(--line); }
+    .review-table table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:clamp(.84rem,2vw,1rem); }
+    .review-table th,.review-table td { padding:.7em 1em; text-align:right; border-bottom:1px solid var(--line-faint); }
+    .review-table th:first-child { text-align:left; }
+    .review-table thead, .review-table tfoot { color:var(--accent); }
+    .review-table tfoot { font-weight:700; border-top:1px solid var(--line); }
+    .review-table td { background:linear-gradient(to left,var(--accent-soft) var(--share,0%),transparent var(--share,0%)); }
+    .review-table caption { text-align:left; padding:1em; border-bottom:1px solid var(--line); }
+    @media(max-width:650px) {
+      .plate-grid { grid-template-columns:1fr; }
+      .review-table th,.review-table td { padding:.65em .42em; }
+      .project-header h1 { text-wrap:balance; }
+    }
+    @media(max-width:370px) {
+      .review-table table { font-size:.76rem; }
+      .review-table th,.review-table td { padding:.65em .25em; }
+    }
+    .monolith-viewer { margin:0; }
+    .monolith-viewer [hidden] { display:none; }
+    .model-stage { background:radial-gradient(ellipse at center,#fdfefe,#d8e1eb); aspect-ratio:1.8; }
+    .model-stage img,.model-stage canvas { width:100%;height:100%;object-fit:contain;display:block; }
+    .model-stage canvas { touch-action:none; cursor:grab; }
+    .model-stage canvas:active { cursor:grabbing; }
+    .model-stage canvas:focus-visible { outline:3px solid var(--accent);outline-offset:-4px; }
+    .model-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px; }
+    .model-actions button { cursor:pointer; min-width:44px; padding:8px 14px; }
+    .model-actions label { cursor:pointer; display:flex; gap:6px; align-items:center; font: .83rem var(--font-mono); padding:8px; }
+    .monolith-viewer [role=status] { margin:0; padding:0 14px 12px; font-size:.91rem; color:var(--ink-soft); }
+    .compare-controls { margin-top:var(--s2); border:1px solid var(--line); }
+    @media(max-width:650px) {
+      .model-stage { aspect-ratio:1; }
+      .model-actions button { font-size:.7rem; padding:6px 10px; }
+    }
+    #bom { margin:var(--s3) 0; border:1px solid var(--line); background:var(--paper-raised); }
+    #bom summary { padding:1rem; cursor:pointer; font:600 .92rem var(--font-mono); color:var(--accent); }
+    #bom .filters { display:flex; align-items:center; flex-wrap:wrap; gap:.7rem; padding:0 1rem 1rem; }
+    #bom input, #bom select { min-width:0; background:var(--paper-raised); color:var(--ink); font:inherit; border:1px solid var(--line); padding:.65rem; }
+    #bom input { flex:1 1 15rem; }
+    #bom select { flex:1 1 10rem; }
+    #bom input::placeholder { color:var(--ink-soft); }
+    #bom .parts { overflow:auto; max-height:min(56vh,32rem); border-block:1px solid var(--line); }
+    #bom table { width:100%; border-spacing:0; font-size:.9rem; line-height:1.45; font-variant-numeric:tabular-nums; }
+    #bom th, #bom td { padding:.8rem 1rem; text-align:right; vertical-align:top; white-space:nowrap; border-bottom:1px solid var(--line-faint); }
+    #bom th { position:sticky; top:0; background:var(--paper-raised); color:var(--accent); font:600 .78rem var(--font-mono); }
+    #bom :is(th,td):first-child { text-align:left; white-space:normal; overflow-wrap:anywhere; }
+    #bom small { display:block; color:var(--ink-soft); font: .77rem/1.5 var(--font-mono); margin-top:.25rem; }
+    #bom tbody tr:hover { background:var(--accent-soft); }
+    #bom .note { padding-top:1rem; justify-content:space-between; font:.8rem/1.5 var(--font-mono); }
+    #bom [hidden] { display:none; }
+    @media(max-width:600px) {
+      #bom th, #bom td { padding:.65rem .4rem; font-size:.8rem; }
+      #bom small { font-size:.71rem; }
+      #bom .unit { display:none; }
+    }
+  </style>
+  <script src="../js/monolith.js?v=8" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html"><b>OTT</b>&nbsp;/ PROJECT PORTFOLIO</a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="../index.html#projects" aria-current="page">Projects</a>
+        <a href="../index.html#about">About</a>
+        <a href="../index.html#press">Press</a>
+        <a href="#contact">Contact</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+          <span>Theme</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <header class="project-header">
+      <div class="wrap">
+        <div class="project-meta">
+          <span class="prj">PRJ-007</span>
+          <span>2026</span>
+          <span>Rev A</span>
+          <span class="status-badge ok">Complete</span>
+        </div>
+        <h1>Monolith Propellant Feed System</h1>
+        <p class="lede">I redesigned the propellant feed system for Monolith, PARSEC’s liquid rocket engine test stand. My goals were to make the system safer, simplify assembly, and give the team a complete record of how everything fits together. I cut down on fittings, made the four plates modular, and documented each assembly down to the last clamp.</p>
+        <div class="tags" aria-label="Disciplines">
+          <span class="tag">Ground Support Equipment</span>
+          <span class="tag sim">SolidWorks</span>
+          <span class="tag make">Mechanical Design</span>
+          <span class="tag test">MATLAB</span>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="Interactive Monolith plate assemblies">
+      <div class="wrap">
+        <figure class="monolith-viewer">
+          <div class="media-frame">
+            <div class="model-buttons plate-selector" role="group" aria-label="Select a 3D assembly">
+              <button type="button" data-plate="Top" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8 12 3 22 8 12 13Z" fill="currentColor" fill-opacity=".34"/><path d="M2 16 12 21 22 16 19 14.5 M2 16 5 14.5" opacity=".65"/></svg>Top plate</button>
+              <button type="button" data-plate="Bottom" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8 12 3 22 8 19 9.5 M2 8 5 9.5" opacity=".65"/><path d="M2 16 12 11 22 16 12 21Z" fill="currentColor" fill-opacity=".34"/></svg>Bottom plate</button>
+            </div>
+            <div class="model-stage">
+              <img src="../assets/img/parsec/upper.webp" alt="Top LOX plate assembly" width="1434" height="1120">
+              <canvas tabindex="0" hidden aria-describedby="model-instructions"></canvas>
+            </div>
+            <div class="model-actions" hidden>
+              <button class="btn" data-view="plan">Plan view</button>
+              <button class="btn" data-view="-" aria-label="Zoom out">−</button>
+              <button class="btn" data-view="+" aria-label="Zoom in">+</button>
+              <button class="btn" data-view="reset">Reset</button>
+              <label><input type="checkbox" data-pan> Pan</label>
+              <label><input type="checkbox" data-bare> Plate only</label>
+            </div>
+            <p role="status" id="model-instructions"></p>
+          </div>
+          <figcaption>Fig 1.0 &mdash; My top and bottom liquid oxygen plate assemblies. Select Plate only to see the slots and cutouts underneath the hardware.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="s1">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s1">1 &mdash; What’s on Monolith?</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="about-grid">
+        <div class="reveal prose">
+          <p>Monolith is PARSEC’s static test stand for Rudy and Corsair, our liquid rocket engines. The idea is to bolt an engine to the stand, fire it, and be able to come back and do it again. Our goal was to get through at least ten hot fires without a major failure of the propellant feed system.</p>
+          <p>The two tanks in the photo hold Jet-A kerosene and liquid oxygen (LOX). If you follow either tank from top to bottom, you’ll find two sets of plumbing. Up top, regulated nitrogen pressurizes the tank. That’s also where we measure tank pressure and vent the gas. Down below, one branch lets us fill the tank and the other feeds the engine.</p>
+          <p>The stand was already built when I started. If I wanted to replace a fitting, I figured I could open SolidWorks, click on it, and look up the part number. In some cases, I couldn’t even find the fitting in the model.</p>
+          <p>Once I’d worked out what was actually on the stand, I split my redesign into <strong>four removable assemblies</strong>. Each tank got an upper and a lower plate, each with its own parts list. That way we could assemble a plate on the bench and know exactly where it had to connect when we brought it out to Monolith.</p>
+        </div>
+          <figure class="reveal stand-photo">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/stand.webp" alt="Monolith test stand outdoors with the two tanks and existing hardware"
+                   width="1600" height="2844" loading="lazy">
+            </div>
+            <figcaption>Fig 1.1 &mdash; The starting point. This is the stand as it existed before my redesign.</figcaption>
+          </figure>
+        </div>
+        <figure class="reveal" style="margin:var(--s3) 0 0">
+          <div class="media-frame">
+            <img class="zoomable" src="../assets/img/parsec/monolith-pid.png" width="1585" height="1069" loading="lazy"
+                 alt="Monolith piping and instrumentation diagram showing nitrogen above both tanks, Jet-A on the left and liquid oxygen on the right, with both feed lines leading to the engine at bottom center.">
+          </div>
+          <figcaption>Fig 1.2 &mdash; Monolith’s piping and instrumentation diagram (P&amp;ID). Follow the red fuel line and the blue LOX line from the tanks to the engine at the bottom. The orange outline marks the boundary of the stand. <a href="../assets/img/parsec/monolith-pid.png" target="_blank" rel="noopener">Open full resolution</a></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="s2">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s2">2 &mdash; Untangling the Upper Plates</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>Compare the two photos below. The upper plates had essentially the same job, but knowing your way around one didn’t help much when you walked around to the other side of the stand. Even the nitrogen supply hose had to make a fairly dramatic turn to reach its fitting.</p>
+          <p>I wanted the two upper plates to be <strong>mirror images of each other</strong>, and the same to be true of the two lower plates. If you’d just finished assembling the LOX side, you’d already know where the valves, clamps, and brackets went on the fuel side. It also meant I could send out two mounting plate profiles for four assemblies.</p>
+          <p>I started with the oxygen side. Getting the plumbing onto one level let me take out fittings whose only job had been to get one line over another. Rotating the tee gave the nitrogen hose a straighter approach. On the fuel side I laid the actuator down, added support brackets, and moved the vent muffler away from the surrounding hardware.</p>
+        </div>
+        <div class="plate-grid photos">
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/original-oxygen.webp" alt="Original upper oxygen plate with overlapping tubing and valves"
+                   width="1920" height="1842" loading="lazy">
+            </div>
+            <figcaption>Fig 2.0 &mdash; The original upper oxygen plate. Follow the tubing across the middle of the photo.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/original-fuel.webp" alt="Original upper fuel plate with a curved hose spanning the assembly"
+                   width="1920" height="2030" loading="lazy">
+            </div>
+            <figcaption>Fig 2.1 &mdash; The original upper fuel plate, photographed from above.</figcaption>
+          </figure>
+        </div>
+        <div class="reveal prose">
+          <p>Mirroring the layout still left a few differences. The fuel vent ends in a muffler, while the oxygen vent runs out through a tube. I could keep the same mounting pattern on both sides and change the hardware where the oxygen side needed cryogenic components.</p>
+          <p>There was a limit to how many fittings I could get rid of. The pressure transducers, for example, had ¼-inch NPT threads, and the line I needed to connect them to used -8 JIC fittings. I couldn’t find a single off-the-shelf adapter between the two sizes. I kept the two adapters in the design and made sure both showed up in the bill of materials. That was exactly the sort of detail that had made the old CAD so frustrating to use.</p>
+        </div>
+        <div class="plate-grid details">
+          <figure class="reveal">
+            <div class="media-frame"><img class="zoomable" src="../assets/img/parsec/detail-23.webp" alt="Pressure transducer with two threaded adapters" width="1651" height="976" loading="lazy"></div>
+            <figcaption>Fig 2.2 &mdash; The two adapters between the pressure transducer and the tee. The clamp can slide to accommodate the assembled length.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame"><img class="zoomable" src="../assets/img/parsec/detail-24.webp" alt="CAD detail of the upper ball valve and actuator" width="1405" height="1105" loading="lazy"></div>
+            <figcaption>Fig 2.3 &mdash; The pneumatic actuator and ball valve. The bracket supports the actuator and leaves the valve accessible.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s3">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s3">3 &mdash; Making the Hardware Fit</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>The lower assemblies had a particularly creative way of dealing with misalignment. There were two mounting plates, one of which could move relative to the other. I wanted to keep the adjustment and get rid of an entire plate.</p>
+          <p>I replaced the pair with one larger plate and moved the adjustment into the slots. The catch was that I couldn’t move the holes in the stand. I kept the four outer mounting locations consistent and let the components move relative to the plate. That also gave me room to remove a redundant coupling on the engine side and shorten the connection to the fill equipment.</p>
+        </div>
+        <div class="plate-grid mounts">
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/original-lower.webp" alt="Original lower plate and tubing on the built test stand"
+                   width="1920" height="1161" loading="lazy">
+            </div>
+            <figcaption>Fig 3.0 &mdash; The original lower assembly. Notice how far the fill connection extends past the plate.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/lower-bracket.webp" alt="Detailed CAD view of the vertical actuator support bracket"
+                   width="981" height="994" loading="lazy">
+            </div>
+            <figcaption>Fig 3.1 &mdash; My vertical support bracket underneath the actuator. The slots let the assembly move before it’s tightened down.</figcaption>
+          </figure>
+        </div>
+        <div class="reveal prose">
+          <p>A threaded fitting will happily stop turning a few degrees away from where you put it in SolidWorks. Multiply that by a string of fittings and it’s easy to see why a perfectly constrained assembly can be a pain to put together. I designed for at least half an inch of adjustment in all three directions and left room to get a wrench on the fasteners.</p>
+          <p>The trick was deciding <em>what</em> should move. The four outer slots let me shift the whole plate in one direction. The brackets let me move the hardware across it in the other. That still left the height of the tank connection. I could account for that when we cut and bent the tubing between the tank and the tee.</p>
+          <p>Then there was the problem of getting the actuator to turn the ball valve. I could buy both parts off the shelf, but they didn’t bolt straight together. I designed the interface around two small plates and a machined coupler. Moving the actuator and valve together kept their shafts lined up while I adjusted the assembly to meet the tubing.</p>
+          <p>At the edge of the plate, the two tees are where the mirrored layouts start to differ. One connects to the engine and purge line on both sides. The other has to meet a liquid oxygen dewar on one side of Monolith and our fuel loading equipment on the other.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s4">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s4">4 &mdash; Before &amp; After</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="prose"><p>On the top plate, follow the tubing from the nitrogen inlet to the tank. On the bottom plate, look underneath the valves. That’s where I was able to take out an entire mounting plate and keep the adjustment.</p></div>
+        <div class="compare-controls plate-selector" role="group" aria-label="Choose a plate to compare" hidden>
+          <button type="button" aria-pressed="true" aria-controls="upper-cad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8 12 3 22 8 12 13Z" fill="currentColor" fill-opacity=".34"/><path d="M2 16 12 21 22 16 19 14.5 M2 16 5 14.5" opacity=".65"/></svg>Top plate</button>
+          <button type="button" aria-pressed="false" aria-controls="lower-cad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8 12 3 22 8 19 9.5 M2 8 5 9.5" opacity=".65"/><path d="M2 16 12 11 22 16 12 21Z" fill="currentColor" fill-opacity=".34"/></svg>Bottom plate</button>
+        </div>
+        <div class="plate-grid" id="upper-cad">
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/upper-before.webp" alt="Earlier upper plate CAD with stacked plumbing and multiple supports"
+                   width="1723" height="1228" loading="lazy">
+            </div>
+            <figcaption>Fig 4.0 &mdash; Original upper plate CAD. The plumbing ran on two levels.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/upper.webp" alt="Redesigned upper plate CAD with a central opening and rerouted plumbing"
+                   width="1434" height="1120" loading="lazy">
+            </div>
+            <figcaption>Fig 4.1 &mdash; My redesign. The center cutout gives the tank and valve hardware room on a single plate.</figcaption>
+          </figure>
+        </div>
+        <div class="plate-grid" id="lower-cad">
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/lower-before.webp" alt="Earlier lower plate CAD with two overlapping mounting plates"
+                   width="1693" height="1215" loading="lazy">
+            </div>
+            <figcaption>Fig 4.2 &mdash; Original lower plate CAD. Two plates provided the adjustment.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/lower.webp" alt="Revised lower assembly on one slotted plate with supported actuators"
+                   width="1304" height="1151" loading="lazy">
+            </div>
+            <figcaption>Fig 4.3 &mdash; My redesign. One slotted plate carries both valve assemblies.</figcaption>
+          </figure>
+        </div>
+        <script>
+          const choices = document.querySelector('.compare-controls');
+          const showPlate = selected => {
+            for (const button of choices.children) {
+              const active = button === selected;
+              button.setAttribute('aria-pressed', String(active));
+              document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+            }
+          };
+          for (const button of choices.children) button.onclick = () => showPlate(button);
+          showPlate(choices.firstElementChild);
+          choices.hidden = false;
+        </script>
+      </div>
+    </section>
+
+    <section aria-labelledby="s5">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s5">5 &mdash; Where Did the Pressure Go?</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>Removing a fitting was easy to count in the parts list. What I wanted to know was how much difference it made to the pressure available at the engine.</p>
+          <p>I traced the path from each tank through its lower plate to the engine in CAD, picked out the straight runs, bends, and valves, and put the calculations into MATLAB. I used the Darcy–Weisbach equation for the tubing and accounted for the bends and valves separately. For the long return bend on the lower plate, I used an elbow in the model to give myself a conservative estimate.</p>
+        </div>
+        <div class="plate-grid paths">
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/upper-path.webp" alt="Upper plate CAD with the nitrogen flow path highlighted and the vent branch excluded"
+                   width="1667" height="1582" loading="lazy">
+            </div>
+            <figcaption>Fig 5.0 &mdash; Upper plate. I traced the nitrogen supply line to the tank and left out the inactive vent branch.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/lower-path.webp" alt="Lower plate CAD with the active route marked through the valves and bends"
+                   width="1668" height="1900" loading="lazy">
+            </div>
+            <figcaption>Fig 5.1 &mdash; Lower plate. The highlighted route follows the engine side of the assembly.</figcaption>
+          </figure>
+        </div>
+        <div class="review-table reveal">
+          <table>
+            <caption class="mono">Predicted pressure loss across the lower plates · psi</caption>
+            <thead><tr><th scope="col">Component</th><th scope="col">Oxygen</th><th scope="col">Jet-A</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Straight tubing</th><td style="--share:7.3%">1.87</td><td style="--share:13.8%">1.31</td></tr>
+              <tr><th scope="row">Elbows</th><td style="--share:23.8%">6.07</td><td style="--share:38.7%">3.67</td></tr>
+              <tr><th scope="row">Ball valve</th><td style="--share:0.9%">0.23</td><td style="--share:0.6%">0.06</td></tr>
+              <tr><th scope="row">Check valve</th><td style="--share:67.9%">17.29</td><td style="--share:46.9%">4.45</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">Total</th><td>25.46</td><td>9.50</td></tr></tfoot>
+          </table>
+        </div>
+        <div class="reveal prose">
+          <p>The biggest pressure drop on the oxygen side came from <strong>one check valve</strong>. It accounted for about 68% of the predicted loss across the lower plate. All the straight tubing combined accounted for just over 7%. I could have spent quite a while shortening tubes without making much of a dent in that 25.46&nbsp;psi.</p>
+        </div>
+        <div class="calculation">
+          <details><summary>View MATLAB code · pressure_drop.m</summary><pre tabindex="0"><code>% Pressure loss in separate circular oxidizer and fuel tubes/elbows.
+
+%% Inputs
+mdot_total = 1.281;     % Total propellant mass flow: oxidizer + fuel [kg/s]
+OF = 2.362;             % mdot_ox / mdot_fuel [-]
+
+rho_lox = 1149.0;       % Oxidizer density at operating conditions [kg/m^3]
+mu_lox = 201.82e-6;     % Oxidizer dynamic viscosity [Pa*s]
+D_lox = 0.0127;         % Oxidizer tube INTERNAL diameter [m]
+
+rho_fuel = 800.0;       % Fuel density at operating conditions [kg/m^3]
+mu_fuel = 1.5608e-3;    % Fuel dynamic viscosity [Pa*s]
+D_fuel = 0.010922;      % Fuel tube INTERNAL diameter [m]
+
+epsilon = 15e-6;        % Surface roughness of tubes [m]
+
+%% Inputs to be modified
+L = [0.0803, 0.0996, 0.0729, 0.0274, 0.0711];   % Bottom tube length [m]
+N = 3;                  % Total elbows on bottom plate [-]
+
+Cv_ball = 28;           % Flow coefficient for ball valve [-]
+Cv_check = 3.2;         % Flow coefficient for check valve [-]
+
+%% Mass flow split using O/F
+mdot_fuel = mdot_total / (1 + OF);  % [kg/s]
+mdot_lox = OF * mdot_fuel;          % [kg/s]
+
+%% Velocity: v = mdot / (rho * A)
+A_lox = pi * D_lox^2 / 4;           % [m^2]
+A_fuel = pi * D_fuel^2 / 4;         % [m^2]
+
+v_lox = mdot_lox / (rho_lox * A_lox);         % [m/s]
+v_fuel = mdot_fuel / (rho_fuel * A_fuel);     % [m/s]
+
+%% Reynolds number: Re = rho * v * D / mu
+Re_lox = rho_lox * v_lox * D_lox / mu_lox;
+Re_fuel = rho_fuel * v_fuel * D_fuel / mu_fuel;
+
+%% Darcy friction factor: fD = 0.25 / (log(5.74 / Re^0.9))^2
+fD_lox = 0.25 / (log10(epsilon / (3.7 * D_lox) + 5.74 / Re_lox^0.9))^2;
+fD_fuel = 0.25 / (log10(epsilon / (3.7 * D_fuel) + 5.74 / Re_fuel^0.9))^2;
+
+%% Darcy-Weisbach: delta_p = fD * (L/D) * (rho * v^2 / 2)
+function delta_p = tube_pressure_drop(L, fD, D, rho, v)
+    delta_p = fD .* (L ./ D) .* (rho .* v.^2 ./ 2);
+end
+
+delta_p_lox = tube_pressure_drop(L, fD_lox, D_lox, rho_lox, v_lox);         % [Pa]
+delta_p_fuel = tube_pressure_drop(L, fD_fuel, D_fuel, rho_fuel, v_fuel);    % [Pa]
+
+delta_p_total_lox = sum(delta_p_lox) / 6894.757;           % [psi]
+delta_p_total_fuel = sum(delta_p_fuel) / 6894.757;         % [psi]
+
+%% Darcy-Weisbach: delta_p = K * rho * v^2 / 2
+function delta_p = elbow_pressure_drop(K, rho, v)
+    delta_p = K .* rho .* v.^2 ./ 2;
+end
+
+K_elbow_lox = 30 * fD_lox;      % [constant found in literature]
+K_elbow_fuel = 30 * fD_fuel;    % [constant found in literature]
+
+delta_p_elbow_lox = N * elbow_pressure_drop(K_elbow_lox, rho_lox, v_lox) / 6894.757;
+delta_p_elbow_fuel = N * elbow_pressure_drop(K_elbow_fuel, rho_fuel, v_fuel) / 6894.757;
+
+%% Standard Valve Sizing Equation: delta_p = G * (Q / Cv)^2
+function delta_p_psi = valve_pressure_drop(mdot, rho, Cv)
+    Q_gpm = 15850.32307 * mdot ./ rho;       % [gallons/min]
+    SG = rho ./ 1000;              % Liquid specific gravity
+
+    delta_p_psi = SG .* (Q_gpm ./ Cv).^2;
+end
+
+delta_p_ball_lox = valve_pressure_drop(mdot_lox, rho_lox, Cv_ball);
+delta_p_ball_fuel = valve_pressure_drop(mdot_fuel, rho_fuel, Cv_ball);
+delta_p_check_lox = valve_pressure_drop(mdot_lox, rho_lox, Cv_check);
+delta_p_check_fuel = valve_pressure_drop(mdot_fuel, rho_fuel, Cv_check);
+
+%% Total Pressure Loss: sum(everything)
+delta_p_system_lox = delta_p_total_lox + delta_p_elbow_lox + delta_p_ball_lox + delta_p_check_lox;
+delta_p_system_fuel = delta_p_total_fuel + delta_p_elbow_fuel + delta_p_ball_fuel + delta_p_check_fuel;
+
+%% Display results for tube
+fprintf('                 Oxidizer        Fuel\n');
+fprintf('Mass flow [kg/s] %12.6g %12.6g\n', mdot_lox, mdot_fuel);
+fprintf('Velocity [m/s]   %12.6g %12.6g\n', v_lox, v_fuel);
+fprintf('Reynolds number  %12.6g %12.6g\n', Re_lox, Re_fuel);
+fprintf('Friction factor  %12.6g %12.6g\n', fD_lox, fD_fuel);
+fprintf('Pressure loss tube  [psi] %12.6g %12.6g\n', delta_p_total_lox, delta_p_total_fuel);
+fprintf('Pressure loss elbow [psi] %12.6g %12.6g\n', delta_p_elbow_lox, delta_p_elbow_fuel);
+fprintf('Pressure loss ball [psi] %12.6g %12.6g\n', delta_p_ball_lox, delta_p_ball_fuel);
+fprintf('Pressure loss check [psi] %12.6g %12.6g\n', delta_p_check_lox, delta_p_check_fuel);
+fprintf('Total pressure loss [psi] %12.6g %12.6g\n', delta_p_system_lox, delta_p_system_fuel);</code></pre></details>
+          <a href="../assets/docs/pressure_drop.m" download>Download pressure_drop.m ↓</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s6">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s6">6 &mdash; Oxygen Boil-Off</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>The next question was what happened when the engine wasn’t running. There’s a pretty substantial temperature difference between a tank of liquid oxygen and the air in the Mojave Desert. Even with no propellant going to the engine, heat coming into the tank boils off some of the oxygen.</p>
+          <p>For a first pass I broke the tank into three pieces &mdash; the cylindrical wall, the top cap, and the bottom cap. I treated the wall as a vertical surface and the caps as horizontal surfaces. The two caps are the same size, but cold air behaves differently underneath a cold surface than it does on top of one.</p>
+          <p>I used 40&nbsp;°C for the outside air and −123.64&nbsp;°C for the oxygen at 600&nbsp;psia. For each surface I multiplied its convection coefficient <em>h</em> by its area <em>A</em> and the temperature difference. Dividing the total heat flow by the energy it takes to boil a kilogram of oxygen gave me the mass lost each second.</p>
+        </div>
+        <div class="heat">
+          <div class="heat-flow">
+            <div class="source"><b>Top cap</b><span>34.55 W</span><span>4.0%</span></div>
+            <div class="source"><b>Tank wall</b><span>750.99 W</span><span>87.9%</span></div>
+            <div class="source"><b>Bottom cap</b><span>69.10 W</span><span>8.1%</span></div>
+            <svg viewBox="0 0 240 300" preserveAspectRatio="none" aria-hidden="true">
+              <path fill="#28a9a3" d="M0 47.575 C126 47.575 114 90 240 90 V94.85 C114 94.85 126 52.425 0 52.425Z"/>
+              <path fill="currentColor" opacity=".82" d="M0 97.275 C126 97.275 114 94.85 240 94.85 V200.3 C114 200.3 126 202.725 0 202.725Z"/>
+              <path fill="#d99138" d="M0 245.15 C126 245.15 114 200.3 240 200.3 V210 C114 210 126 254.85 0 254.85Z"/>
+            </svg>
+            <div class="sum">Total heat input<b>854.65 W</b></div>
+          </div>
+          <div class="heat-result">
+            <small>Natural convection</small>
+            <div class="math">Q̇ = ∑ h<sub>i</sub> A<sub>i</sub> ΔT</div>
+            <small>Latent heat · 82.43 kJ/kg</small>
+            <div class="math">ṁ = Q̇ / h<sub>fg</sub></div>
+            <small>Estimated oxygen boil-off</small>
+            <div class="math"><strong>10.37 g/s</strong></div>
+          </div>
+        </div>
+        <div class="prose">
+          <p>My MATLAB model estimated about <strong>855&nbsp;W of heat entering the tank</strong> through natural convection, roughly 751&nbsp;W of it through the cylindrical wall. At the conditions I modeled, that worked out to about 10.4&nbsp;grams of oxygen boiling off every second. I used that estimate in the venting analysis for the design review.</p>
+          <p>I assumed the inner and outer walls were at the same temperature and only considered heat entering through the tank surfaces. Those assumptions matter here. The figures are model predictions, and a measurement on the stand would include other heat paths through the hardware.</p>
+         <p>The 10.37&nbsp;g/s estimate is a snapshot. To get a better idea of how much LOX we’d lose between filling the tank and firing the engine, I’d refine the MATLAB script to work in small time steps. At each step, I’d update the tank pressure, oxygen temperature, and amount of liquid remaining, then use those values to recalculate the heat flow and boil-off rate for the next step.</p>
+        </div>
+        <div class="calculation">
+          <details><summary>View MATLAB code · LOX_boil_off.m</summary><pre tabindex="0"><code>%% LOX boil off from exterior natural convection around a vertical cyliner at 600 psia
+
+%% Inputs to be modified
+D = 0.2192;         % Outside diameter of tank [m]       
+H = 0.8128;         % Height of tank [m]
+T_air = 40;         % Worst case temperature at FAR [℃]
+T_lox = -123.64;    % Boiling point temperature of LOX [℃]
+
+T_film = (T_air + T_lox) / 2 + 273.15;  % [K]
+delta_T = T_air - T_lox;                % [℃]
+
+rho_gox = 45.224;    % Density of gaseoux O2 [kg/m^3]
+
+%% Air properties at the film temperature (to be modified)
+mu_air = 1.50e-5;   % Dynamic viscosity [Pa*s]
+cp_air = 1005;      % Specific heat [J/(kg*K)]
+k_air = 0.02107;    % Thermal conductivity [W/(m*K)]
+nu_air = 9.84e-6;   % Kinematic viscosity [m^2/s]
+
+h_f = -271.1;       % Enthalpy of liquid [J/mol]
+h_g = 2366.65;      % Enthalpy of vapor [J/mol]
+O_mass = 0.031998;  % Mass of O2 [kg/mol]
+
+%% Characteristic length and thermal expansion coefficient
+
+L = [H; D / 4; D / 4];                          % [m]
+beta = 1 ./ [T_air + 273.15; T_film; T_film];   % [K^-1]
+
+%% Prandtl number, Grashof number, and Rayleigh number calculations
+% See powerpoint for more details
+Pr = repmat(mu_air * cp_air / k_air, 3, 1);               
+Gr = 9.81 .* beta .* abs(delta_T) .* L.^3 ./ nu_air^2;     
+Ra = Gr .* Pr;                                            
+
+%% Convection heat transfer coefficient approximation
+% See powerpoint for more details
+% Ensure that criteria are met for Ra and Gr
+h_wall = k_air / L(1) * (0.825 + 0.387 * Ra(1)^(1/6) / (1 + (0.492 / Pr(1))^(9/16))^(8/27))^2; % Vertical cylinder
+h_top = k_air / L(2) * 0.27 * Ra(2)^(1/4); % Upward-facing cold top 
+h_bot = k_air / L(3) * 0.54 * Ra(3)^(1/4); % Downward-facing cold bottom
+
+h = [h_wall; h_top; h_bot];
+
+%% Newton's law of cooling calculation
+A_side = pi * D * H;
+A_cap = pi * D^2 / 4;
+
+Q_wall = h(1) * A_side * delta_T;
+Q_top = h(2) * A_cap * delta_T;
+Q_bot = h(3) * A_cap * delta_T;
+
+Q_tot = Q_wall + Q_top + Q_bot;
+
+%% Mass and volumetric flow rate calculation for latent heat transfer
+
+h_fg = (h_g - h_f) / O_mass;            % [J/kg]
+boil_off = Q_tot / h_fg;                % [kg/s]
+boil_off_volume = boil_off / rho_gox;   % [m^3/s]
+
+%% Output
+fprintf('                             Wall          Top       Bottom\n');
+fprintf('Characteristic length [m] %12.6g %12.6g %12.6g\n', L);
+fprintf('Prandtl number            %12.6g %12.6g %12.6g\n', Pr);
+fprintf('Grashof number            %12.6g %12.6g %12.6g\n', Gr);
+fprintf('Rayleigh number           %12.6g %12.6g %12.6g\n', Ra);
+fprintf('Convection h [W/(m^2 K)]  %12.6g %12.6g %12.6g\n', h);
+fprintf('Heat flow [W]             %12.6g %12.6g %12.6g\n', Q_wall, Q_top, Q_bot);
+fprintf('\nTotal heat flow [W]       %12.6g\n', Q_tot);
+fprintf('Latent heat [J/kg]        %12.6g\n', h_fg);
+fprintf('Boil-off [kg/s]           %12.6g\n', boil_off);
+fprintf('Boil-off [m^3/s]          %12.6g\n', boil_off_volume);
+</code></pre></details>
+          <a href="../assets/docs/LOX_boil_off.m" download>Download LOX_boil_off.m ↓</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s7">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s7">7 &mdash; From SolidWorks to the Shop</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="reveal prose">
+          <p>The easiest way to end up right back where I started would have been to finish the CAD and leave the next person to figure out what to order. I put together a bill of materials for each plate, a combined purchasing list, and STEP files for the two mounting plate profiles.</p>
+          <p>Both plates start as 3/8-inch 6061 aluminum. The upper plate is 18 inches square and the lower one is 15½ inches square. I kept the slots and clearance cutouts in the laser-cut profiles so there’d be as little work left as possible once the plates came back.</p>
+        </div>
+        <div class="plate-grid blanks">
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/upper-blank.webp" alt="Upper mounting plate profile with center cutout and adjustment slots"
+                   width="1092" height="1094" loading="lazy">
+            </div>
+            <figcaption>Fig 7.0 &mdash; Upper plate profile. The large cutout clears the tank and valve hardware.</figcaption>
+          </figure>
+          <figure class="reveal">
+            <div class="media-frame">
+              <img class="zoomable" src="../assets/img/parsec/lower-blank.webp" alt="Lower mounting plate profile with slotted holes and a corner relief"
+                   width="1127" height="1125" loading="lazy">
+            </div>
+            <figcaption>Fig 7.1 &mdash; Lower plate profile. The corner relief clears the pneumatic fittings at the frame.</figcaption>
+          </figure>
+        </div>
+        <div class="review-table reveal">
+          <table>
+            <caption class="mono">Bill of materials · December 2026 design review</caption>
+            <thead><tr><th scope="col">Assembly</th><th scope="col">Parts</th><th scope="col">Tubing</th><th scope="col">Subtotal</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Upper LOX</th><td>$2,456.37</td><td>$65.74</td><td>$2,522.11</td></tr>
+              <tr><th scope="row">Lower LOX</th><td>$1,518.00</td><td>$65.74</td><td>$1,583.74</td></tr>
+              <tr><th scope="row">Upper fuel</th><td>$937.39</td><td>$41.93</td><td>$979.32</td></tr>
+              <tr><th scope="row">Lower fuel</th><td>$788.92</td><td>$41.93</td><td>$830.85</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">All four</th><td>$5,700.68</td><td>$215.34</td><td>$5,916.02</td></tr></tfoot>
+          </table>
+        </div>
+        <div class="reveal prose">
+          <p>The priced hardware and tubing came to <strong>$5,916.02</strong> for all four plates. That includes three feet of tube stock per plate and excludes the aluminum stock and items still awaiting quotes. The two oxygen plates alone accounted for about 69% of the subtotal.</p>
+        </div>
+        <details id="bom" open>
+          <summary>Bill of materials · Parts list</summary>
+          <div class="filters">
+            <select aria-label="Select a plate" autocomplete="off"><option value="0">All four plates</option><option value="1">Upper LOX</option><option value="2">Lower LOX</option><option value="3">Upper fuel</option><option value="4">Lower fuel</option></select>
+            <input type="search" aria-label="Search parts" placeholder="Search parts, suppliers or part numbers" autocomplete="off">
+            <span class="mono" role="status">68 items</span>
+          </div>
+          <div class="parts" role="region" tabindex="0" aria-label="Scrollable bill of materials">
+            <table aria-label="Monolith parts and prices in USD">
+              <thead><tr><th scope="col">Component</th><th scope="col">Qty</th><th class="unit" scope="col" hidden>Unit price</th><th scope="col">Total</th></tr></thead>
+              <tbody data-sheet="0">
+<tr><td>Top LOX mounting plate<small>Unassigned · Top_LOX_Mount_Plate_SWP_preliminary · No quote</small></td><td>2</td><td>—</td></tr>
+<tr><td>Normally open cryogenic solenoid valve, Series 46<small>Buschjost · B4648-68-0804-.802-NO · No quote</small></td><td>2</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Adapter for 1/2&quot; Tube OD x 1/2 BSPP Male<small>McMaster-Carr · 5097K102 · Available to order</small></td><td>2</td><td>$70.18</td></tr>
+<tr><td>Universal Air Actuator for Flow-Control Valves Double Acting, 187 in.-lbs. @ 80 PSI Torque<small>McMaster-Carr · 49935K91 · Available to order</small></td><td>6</td><td>$1,191.30</td></tr>
+<tr><td>316 Stainless Steel Easy-Maintenance On/Off Valve with Lockable Handle, PTFE Seat, 1/2 NPT Female<small>McMaster-Carr · 4632K143 · Available to order</small></td><td>6</td><td>$417.60</td></tr>
+<tr><td>Actuator mounting plate<small>Unassigned · Actuator_Mounting_Plate_SWP_preliminary · No quote</small></td><td>6</td><td>—</td></tr>
+<tr><td>Valve mounting plate<small>Unassigned · Valve_Mounting_Plate_SWP_preliminary · No quote</small></td><td>6</td><td>—</td></tr>
+<tr><td>Actuator-to-valve coupler<small>Unassigned · Coupler_SWP_preliminary · No quote</small></td><td>6</td><td>—</td></tr>
+<tr><td>Female Threaded Round Standoff Aluminum, 3/8&quot; OD, 1&quot; Long, 10-32 Thread Size<small>McMaster-Carr · 93330A623 · Available to order</small></td><td>24</td><td>$45.36</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Adapter with Thread Sealant, 1/4&quot; Tube OD x 1/8 NPT Male<small>McMaster-Carr · 50715K794 · Available to order</small></td><td>6</td><td>$102.96</td></tr>
+<tr><td>Actuator support bracket<small>Unassigned · 49935K71 · No quote</small></td><td>2</td><td>—</td></tr>
+<tr><td>Actuator electronics housing<small>Unassigned · Actuator_Electronics_Housing_SWP_preliminary · No quote</small></td><td>6</td><td>—</td></tr>
+<tr><td>1 in. vibration clamp assembly<small>Project assembly · 1in_Vibration_Clamp_SWAssy_preliminary · Partially priced</small></td><td>4</td><td>$20.32</td></tr>
+<tr><td>7/8 in. vibration clamp assembly<small>Project assembly · 0.875in_Vibration_Clamp_SWAssy_preliminary · Partially priced</small></td><td>2</td><td>$10.40</td></tr>
+<tr><td>1/2 in. vibration clamp assembly<small>Project assembly · 0.5in_Vibration_Clamp_SWAssy_preliminary · Partially priced</small></td><td>2</td><td>$9.66</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Cap for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K515 · Available to order</small></td><td>6</td><td>$117.96</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Swivel Adapter, for 1/2&quot; Tube OD, 1/2 NPT Female<small>McMaster-Carr · 50715K135 · Available to order</small></td><td>3</td><td>$352.50</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Adapter with Thread Sealant, 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K802 · Available to order</small></td><td>3</td><td>$94.62</td></tr>
+<tr><td>Precision Extreme-Pressure 316 Stainless Steel Fitting Straight Connector with Hex, 1/2 NPT Male, 1-7/8&quot; Long<small>McMaster-Carr · 48805K911 · Available to order</small></td><td>3</td><td>$88.44</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Swivel Adapter, for 1/4&quot; Tube OD, 1/4 NPT Female<small>McMaster-Carr · 50715K132 · Available to order</small></td><td>2</td><td>$224.22</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Reducing Adapter for 1/2&quot; x 1/4&quot; Tube OD<small>McMaster-Carr · 50715K694 · Available to order</small></td><td>2</td><td>$65.32</td></tr>
+<tr><td>LOX Top items 16–19 · Dash-8 tube, cut to length · 316 stainless stock allowance (four cut configurations)<small>McMaster-Carr (stock) · Tube_-8_Length · Stock provisional</small></td><td>4</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Right-Angle Tee with Swivel, for 1/2&quot; OD Tube x Female Tube<small>McMaster-Carr · 50715K717 · Available to order</small></td><td>4</td><td>$429.44</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Tee Connector for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K283 · Available to order</small></td><td>3</td><td>$225.30</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Inline Tee Adapter for 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K708 · Available to order</small></td><td>1</td><td>$113.67</td></tr>
+<tr><td>Nut for 1/2&quot; Tube OD 37 Degree Flared Fitting for Stainless Steel Tubing<small>McMaster-Carr · 50715K328 · Available to order</small></td><td>14</td><td>$120.68</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Swivel Adapter for 1/2&quot; OD Tube x Female Tube<small>McMaster-Carr · 50715K535 · Available to order</small></td><td>1</td><td>$80.09</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Elbow, for 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K814 · Available to order</small></td><td>2</td><td>$125.82</td></tr>
+<tr><td>Pressure Transmitter 1-5V DC Voltage Output, DIN C Connection, 0-1000 PSI<small>McMaster-Carr · 3196K345 · Available to order</small></td><td>4</td><td>$705.12</td></tr>
+<tr><td>Cryogenic check valve, KCV-500B<small>Generant · KCV_500B-Cryogenic Check Valve · No quote</small></td><td>6</td><td>—</td></tr>
+<tr><td>Cryogenic relief valve, CRVP4-500B<small>Generant · CRVP4_500B-Cryogenic Relief Valve · No quote</small></td><td>2</td><td>—</td></tr>
+<tr><td>Threaded Pressure-Relief Disc Remote-Discharge, Burst At 700 PSI, 1/2 NPT Inlet<small>McMaster-Carr · 4412T237_Pressure_Relief_Disc_REFERENCE · Reference only</small></td><td>2</td><td>—</td></tr>
+<tr><td>Brass Body On/Off Valve with Lever Handle, 1/2 NPT Female x 1/2 NPT Male<small>McMaster-Carr · 47865K43 · Available to order</small></td><td>2</td><td>$36.66</td></tr>
+<tr><td>Mounting bolts<small>Qty needed</small></td><td>—</td><td>—</td></tr>
+<tr><td>Mounting lock nuts<small>Qty needed</small></td><td>—</td><td>—</td></tr>
+<tr><td>Bottom LOX mounting plate<small>Unassigned · Bottom_LOX_Mount_Plate_SWP_preliminary · No quote</small></td><td>2</td><td>—</td></tr>
+<tr><td>Actuator side support bracket<small>Unassigned · Actuator_Bracket_Side_SWP_preliminary · No quote</small></td><td>4</td><td>—</td></tr>
+<tr><td>1/2&quot; 37° JIC (3/4&quot;-16 thread) × 1/2&quot; male pipe run tee, stainless steel<small>Titan Fittings · SS-2605-08-08-08 · Stock unconfirmed</small></td><td>1</td><td>$64.70</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Inline Tee Swivel Adapter for 1/2&quot; OD Tube x Female Tube<small>McMaster-Carr · 50715K726 · Available to order</small></td><td>1</td><td>$107.36</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Connector with Swivel, for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K692 · Available to order</small></td><td>2</td><td>$264.70</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Elbow Connector for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K565 · Available to order</small></td><td>1</td><td>$48.89</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Through-Wall Connector for 1/4&quot; Tube OD<small>McMaster-Carr · 50695K343 · Available to order</small></td><td>8</td><td>$78.24</td></tr>
+<tr><td>1.688 in. vibration clamp assembly<small>Project assembly · 1.688in_Vibration_Clamp_SWAssy_preliminary · No quote</small></td><td>4</td><td>—</td></tr>
+<tr><td>LOX Bottom item 18 · 90° dash-8 tube, long · 316 stainless stock allowance<small>McMaster-Carr (stock) · 90deg_Tube_-8_Long · Stock provisional</small></td><td>1</td><td>—</td></tr>
+<tr><td>LOX Bottom item 19 · 90° dash-8 tube, short · 316 stainless stock allowance<small>McMaster-Carr (stock) · 90deg_Tube_-8_Short · Stock provisional</small></td><td>1</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Adapter with Washer, for 1/2&quot; Tube OD x 1/2 BSPP · zinc-plated steel<small>McMaster-Carr · 4545K158 · Available to order</small></td><td>2</td><td>$25.04</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Straight Adapter for 1/4&quot; Tube OD x 1/8 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K161 · Available to order</small></td><td>6</td><td>$11.94</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Cap for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K401 · Available to order</small></td><td>6</td><td>$24.00</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Female Straight Swivel Adapter, for 1/2&quot; Tube OD, 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K328 · Available to order</small></td><td>3</td><td>$46.44</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Straight Adapter for 1/2&quot; Tube OD x 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K166 · Available to order</small></td><td>3</td><td>$12.03</td></tr>
+<tr><td>Compact Extreme-Pressure Steel Pipe Fitting Straight Connector, 1/2 NPTF Male · zinc-plated steel<small>McMaster-Carr · 50925K141 · Available to order</small></td><td>3</td><td>$13.02</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Female Straight Swivel Adapter, for 1/4&quot; Tube OD, 1/4 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K325 · Available to order</small></td><td>2</td><td>$25.32</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Reducing Adapter for 1/2&quot; Female x 1/4&quot; Male Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K353 · Available to order</small></td><td>2</td><td>$14.16</td></tr>
+<tr><td>Fuel Top items 16–19 · Dash-8 tube, cut to length · zinc-plated seamless steel (four cut configurations)<small>McMaster-Carr (stock) · Tube_-8_Length · Fabrication unquoted</small></td><td>4</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Right-Angle Tee with Swivel, for 1/2&quot; Tube OD Male x Female · zinc-plated steel<small>McMaster-Carr · 50695K394 · Available to order</small></td><td>4</td><td>$83.92</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Tee Connector for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K283 · Available to order</small></td><td>3</td><td>$30.99</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Inline Tee Adapter for 1/2&quot; Tube OD x 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K385 · Available to order</small></td><td>1</td><td>$16.48</td></tr>
+<tr><td>Nut for 1/2&quot; Tube OD 37 Degree Flared Fitting for Steel Tubing · zinc-plated steel<small>McMaster-Carr · 50695K228 · Available to order</small></td><td>14</td><td>$22.96</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing 90 Degree Adapter with Swivel, for 1/2&quot; Tube OD Male x Female · zinc-plated steel<small>McMaster-Carr · 50695K364 · Available to order</small></td><td>1</td><td>$13.55</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male 90 Degree Elbow Adapter for 1/2&quot; Tube OD, 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K186 · Available to order</small></td><td>2</td><td>$16.98</td></tr>
+<tr><td>Zinc-plated carbon steel run tee, 1/2&quot; male JIC × 1/2&quot; male NPTF × 1/2&quot; male JIC<small>Titan Fittings · 2605-08-08-08 · Stock unconfirmed</small></td><td>1</td><td>$14.05</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Inline Tee with Swivel, for 1/2&quot; Tube OD Male x Female · zinc-plated steel<small>McMaster-Carr · 50695K389 · Available to order</small></td><td>1</td><td>$19.95</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Female Straight Connector with Swivel, for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K338 · Available to order</small></td><td>2</td><td>$89.72</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male 90 Degree Elbow Connector for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K369 · Available to order</small></td><td>1</td><td>$8.62</td></tr>
+<tr><td>Fuel Bottom item 18 · 90° dash-8 tube, long · zinc-plated seamless steel<small>McMaster-Carr (stock) · 90deg_Tube_-8_Long · Fabrication unquoted</small></td><td>1</td><td>—</td></tr>
+<tr><td>Fuel Bottom item 19 · 90° dash-8 tube, short · zinc-plated seamless steel<small>McMaster-Carr (stock) · 90deg_Tube_-8_Short · Fabrication unquoted</small></td><td>1</td><td>—</td></tr>
+<tr><td>3 ft tube stock allowance · standard seamless 316 stainless steel · ½ in. OD × 0.035 in. wall<small>McMaster-Carr · 89785K146 · Stock provisional</small></td><td>2</td><td>$131.48</td></tr>
+<tr><td>3 ft tube stock allowance · zinc-plated seamless steel · ½ in. OD × 0.035 in. wall<small>McMaster-Carr · 9922K172 · Stock allowance</small></td><td>2</td><td>$83.86</td></tr>
+</tbody>
+<tbody data-sheet="1" hidden>
+<tr><td>Top LOX mounting plate<small>Unassigned · Top_LOX_Mount_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Normally open cryogenic solenoid valve, Series 46<small>Buschjost · B4648-68-0804-.802-NO · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Adapter for 1/2&quot; Tube OD x 1/2 BSPP Male<small>McMaster-Carr · 5097K102 · Available to order</small></td><td>2</td><td class="unit">$35.09</td><td>$70.18</td></tr>
+<tr><td>Pneumatic ball valve assembly<small>Project assembly · Pneumatic_Ball_Valve_SWAssy_preliminary · Assembly reference</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Universal Air Actuator for Flow-Control Valves Double Acting, 187 in.-lbs. @ 80 PSI Torque<small>McMaster-Carr · 49935K91 · Available to order</small></td><td>1</td><td class="unit">$198.55</td><td>$198.55</td></tr>
+<tr><td>316 Stainless Steel Easy-Maintenance On/Off Valve with Lockable Handle, PTFE Seat, 1/2 NPT Female<small>McMaster-Carr · 4632K143 · Available to order</small></td><td>1</td><td class="unit">$69.60</td><td>$69.60</td></tr>
+<tr><td>Actuator mounting plate<small>Unassigned · Actuator_Mounting_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Valve mounting plate<small>Unassigned · Valve_Mounting_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator-to-valve coupler<small>Unassigned · Coupler_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Female Threaded Round Standoff Aluminum, 3/8&quot; OD, 1&quot; Long, 10-32 Thread Size<small>McMaster-Carr · 93330A623 · Available to order</small></td><td>4</td><td class="unit">$1.89</td><td>$7.56</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Adapter with Thread Sealant, 1/4&quot; Tube OD x 1/8 NPT Male<small>McMaster-Carr · 50715K794 · Available to order</small></td><td>2</td><td class="unit">$17.16</td><td>$34.32</td></tr>
+<tr><td>Actuator support bracket<small>Unassigned · 49935K71 · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator electronics housing<small>Unassigned · Actuator_Electronics_Housing_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>1 in. vibration clamp assembly<small>Project assembly · 1in_Vibration_Clamp_SWAssy_preliminary · Available to order</small></td><td>2</td><td class="unit">$10.16</td><td>$20.32</td></tr>
+<tr><td>7/8 in. vibration clamp assembly<small>Project assembly · 0.875in_Vibration_Clamp_SWAssy_preliminary · Available to order</small></td><td>1</td><td class="unit">$10.40</td><td>$10.40</td></tr>
+<tr><td>1/2 in. vibration clamp assembly<small>Project assembly · 0.5in_Vibration_Clamp_SWAssy_preliminary · Available to order</small></td><td>1</td><td class="unit">$9.66</td><td>$9.66</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Cap for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K515 · Available to order</small></td><td>2</td><td class="unit">$19.66</td><td>$39.32</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Swivel Adapter, for 1/2&quot; Tube OD, 1/2 NPT Female<small>McMaster-Carr · 50715K135 · Available to order</small></td><td>3</td><td class="unit">$117.50</td><td>$352.50</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Adapter with Thread Sealant, 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K802 · Available to order</small></td><td>1</td><td class="unit">$31.54</td><td>$31.54</td></tr>
+<tr><td>Precision Extreme-Pressure 316 Stainless Steel Fitting Straight Connector with Hex, 1/2 NPT Male, 1-7/8&quot; Long<small>McMaster-Carr · 48805K911 · Available to order</small></td><td>1</td><td class="unit">$29.48</td><td>$29.48</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Swivel Adapter, for 1/4&quot; Tube OD, 1/4 NPT Female<small>McMaster-Carr · 50715K132 · Available to order</small></td><td>2</td><td class="unit">$112.11</td><td>$224.22</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Reducing Adapter for 1/2&quot; x 1/4&quot; Tube OD<small>McMaster-Carr · 50715K694 · Available to order</small></td><td>2</td><td class="unit">$32.66</td><td>$65.32</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Right-Angle Tee with Swivel, for 1/2&quot; OD Tube x Female Tube<small>McMaster-Carr · 50715K717 · Available to order</small></td><td>4</td><td class="unit">$107.36</td><td>$429.44</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Tee Connector for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K283 · Available to order</small></td><td>2</td><td class="unit">$75.10</td><td>$150.20</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Inline Tee Adapter for 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K708 · Available to order</small></td><td>1</td><td class="unit">$113.67</td><td>$113.67</td></tr>
+<tr><td>Nut for 1/2&quot; Tube OD 37 Degree Flared Fitting for Stainless Steel Tubing<small>McMaster-Carr · 50715K328 · Available to order</small></td><td>10</td><td class="unit">$8.62</td><td>$86.20</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Swivel Adapter for 1/2&quot; OD Tube x Female Tube<small>McMaster-Carr · 50715K535 · Available to order</small></td><td>1</td><td class="unit">$80.09</td><td>$80.09</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Elbow, for 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K814 · Available to order</small></td><td>1</td><td class="unit">$62.91</td><td>$62.91</td></tr>
+<tr><td>Pressure Transmitter 1-5V DC Voltage Output, DIN C Connection, 0-1000 PSI<small>McMaster-Carr · 3196K345 · Available to order</small></td><td>2</td><td class="unit">$176.28</td><td>$352.56</td></tr>
+<tr><td>Cryogenic check valve, KCV-500B<small>Generant · KCV_500B-Cryogenic Check Valve · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Cryogenic relief valve, CRVP4-500B<small>Generant · CRVP4_500B-Cryogenic Relief Valve · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Threaded Pressure-Relief Disc Remote-Discharge, Burst At 700 PSI, 1/2 NPT Inlet<small>McMaster-Carr · 4412T237_Pressure_Relief_Disc_REFERENCE · Reference only</small></td><td>1</td><td class="unit">$292.50</td><td>—</td></tr>
+<tr><td>Brass Body On/Off Valve with Lever Handle, 1/2 NPT Female x 1/2 NPT Male<small>McMaster-Carr · 47865K43 · Available to order</small></td><td>1</td><td class="unit">$18.33</td><td>$18.33</td></tr>
+<tr><td>Mounting bolts<small>Available to order</small></td><td>—</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Mounting lock nuts<small>Available to order</small></td><td>—</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>3 ft tube stock allowance · standard seamless 316 stainless steel · ½ in. OD × 0.035 in. wall<small>McMaster-Carr (Stock) · 89785K146 · Stock provisional</small></td><td>1</td><td class="unit">$65.74</td><td>$65.74</td></tr>
+<tr><td>Dash-8 tube, cut to length · 316 stainless stock (four cut configurations)<small>McMaster-Carr (stock) · Tube_-8_Length · Stock provisional</small></td><td>4</td><td class="unit">—</td><td>—</td></tr>
+</tbody>
+<tbody data-sheet="2" hidden>
+<tr><td>Bottom LOX mounting plate<small>Unassigned · Bottom_LOX_Mount_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator electronics housing<small>Unassigned · Actuator_Electronics_Housing_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Pneumatic ball valve assembly<small>Project assembly · Pneumatic_Ball_Valve_SWAssy_preliminary · Assembly reference</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Universal Air Actuator for Flow-Control Valves Double Acting, 187 in.-lbs. @ 80 PSI Torque<small>McMaster-Carr · 49935K91 · Available to order</small></td><td>2</td><td class="unit">$198.55</td><td>$397.10</td></tr>
+<tr><td>316 Stainless Steel Easy-Maintenance On/Off Valve with Lockable Handle, PTFE Seat, 1/2 NPT Female<small>McMaster-Carr · 4632K143 · Available to order</small></td><td>2</td><td class="unit">$69.60</td><td>$139.20</td></tr>
+<tr><td>Actuator mounting plate<small>Unassigned · Actuator_Mounting_Plate_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Valve mounting plate<small>Unassigned · Valve_Mounting_Plate_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator-to-valve coupler<small>Unassigned · Coupler_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Female Threaded Round Standoff Aluminum, 3/8&quot; OD, 1&quot; Long, 10-32 Thread Size<small>McMaster-Carr · 93330A623 · Available to order</small></td><td>8</td><td class="unit">$1.89</td><td>$15.12</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Adapter with Thread Sealant, 1/4&quot; Tube OD x 1/8 NPT Male<small>McMaster-Carr · 50715K794 · Available to order</small></td><td>4</td><td class="unit">$17.16</td><td>$68.64</td></tr>
+<tr><td>Actuator side support bracket<small>Unassigned · Actuator_Bracket_Side_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Cap for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K515 · Available to order</small></td><td>4</td><td class="unit">$19.66</td><td>$78.64</td></tr>
+<tr><td>Nut for 1/2&quot; Tube OD 37 Degree Flared Fitting for Stainless Steel Tubing<small>McMaster-Carr · 50715K328 · Available to order</small></td><td>4</td><td class="unit">$8.62</td><td>$34.48</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Tee Connector for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K283 · Available to order</small></td><td>1</td><td class="unit">$75.10</td><td>$75.10</td></tr>
+<tr><td>1/2&quot; 37° JIC (3/4&quot;-16 thread) × 1/2&quot; male pipe run tee, stainless steel<small>Titan Fittings · SS-2605-08-08-08 · Stock unconfirmed</small></td><td>1</td><td class="unit">$64.70</td><td>$64.70</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Inline Tee Swivel Adapter for 1/2&quot; OD Tube x Female Tube<small>McMaster-Carr · 50715K726 · Available to order</small></td><td>1</td><td class="unit">$107.36</td><td>$107.36</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Adapter with Thread Sealant, 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K802 · Available to order</small></td><td>2</td><td class="unit">$31.54</td><td>$63.08</td></tr>
+<tr><td>Precision Extreme-Pressure 316 Stainless Steel Fitting Straight Connector with Hex, 1/2 NPT Male, 1-7/8&quot; Long<small>McMaster-Carr · 48805K911 · Available to order</small></td><td>2</td><td class="unit">$29.48</td><td>$58.96</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing Straight Connector with Swivel, for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K692 · Available to order</small></td><td>2</td><td class="unit">$132.35</td><td>$264.70</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Elbow, for 1/2&quot; Tube OD x 1/2 NPT Male<small>McMaster-Carr · 50715K814 · Available to order</small></td><td>1</td><td class="unit">$62.91</td><td>$62.91</td></tr>
+<tr><td>37 Degree Flared Fitting for Stainless Steel Tubing 90 Degree Elbow Connector for 1/2&quot; Tube OD<small>McMaster-Carr · 50715K565 · Available to order</small></td><td>1</td><td class="unit">$48.89</td><td>$48.89</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Through-Wall Connector for 1/4&quot; Tube OD<small>McMaster-Carr · 50695K343 · Available to order</small></td><td>4</td><td class="unit">$9.78</td><td>$39.12</td></tr>
+<tr><td>1.688 in. vibration clamp assembly<small>Project assembly · 1.688in_Vibration_Clamp_SWAssy_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Cryogenic check valve, KCV-500B<small>Generant · KCV_500B-Cryogenic Check Valve · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>90° dash-8 tube, long · 316 stainless stock allowance<small>McMaster-Carr (stock) · 90deg_Tube_-8_Long · Stock provisional</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>90° dash-8 tube, short · 316 stainless stock allowance<small>McMaster-Carr (stock) · 90deg_Tube_-8_Short · Stock provisional</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>3 ft tube stock allowance · standard seamless 316 stainless steel · ½ in. OD × 0.035 in. wall<small>McMaster-Carr · 89785K146 · Stock provisional</small></td><td>1</td><td class="unit">$65.74</td><td>$65.74</td></tr>
+</tbody>
+<tbody data-sheet="3" hidden>
+<tr><td>Fuel top mounting plate (shared CAD geometry)<small>Unassigned · Top_LOX_Mount_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Normally open cryogenic solenoid valve, Series 46<small>Buschjost · B4648-68-0804-.802-NO · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Adapter with Washer, for 1/2&quot; Tube OD x 1/2 BSPP · zinc-plated steel<small>McMaster-Carr · 4545K158 · Available to order</small></td><td>2</td><td class="unit">$12.52</td><td>$25.04</td></tr>
+<tr><td>Fuel pneumatic ball valve assembly<small>Project assembly · Pneumatic_Ball_Valve_SWAssy_preliminary · Assembly reference</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Universal Air Actuator for Flow-Control Valves Double Acting, 187 in.-lbs. @ 80 PSI Torque<small>McMaster-Carr · 49935K91 · Available to order</small></td><td>1</td><td class="unit">$198.55</td><td>$198.55</td></tr>
+<tr><td>316 Stainless Steel Easy-Maintenance On/Off Valve with Lockable Handle, PTFE Seat, 1/2 NPT Female<small>McMaster-Carr · 4632K143 · Available to order</small></td><td>1</td><td class="unit">$69.60</td><td>$69.60</td></tr>
+<tr><td>Actuator mounting plate<small>Unassigned · Actuator_Mounting_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Valve mounting plate<small>Unassigned · Valve_Mounting_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator-to-valve coupler<small>Unassigned · Coupler_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Female Threaded Round Standoff Aluminum, 3/8&quot; OD, 1&quot; Long, 10-32 Thread Size<small>McMaster-Carr · 93330A623 · Available to order</small></td><td>4</td><td class="unit">$1.89</td><td>$7.56</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Straight Adapter for 1/4&quot; Tube OD x 1/8 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K161 · Available to order</small></td><td>2</td><td class="unit">$1.99</td><td>$3.98</td></tr>
+<tr><td>Actuator support bracket<small>Unassigned · 49935K71 · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator electronics housing<small>Unassigned · Actuator_Electronics_Housing_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>1 in. vibration clamp assembly<small>Project assembly · 1in_Vibration_Clamp_SWAssy_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>7/8 in. vibration clamp assembly<small>Project assembly · 0.875in_Vibration_Clamp_SWAssy_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>1/2 in. vibration clamp assembly<small>Project assembly · 0.5in_Vibration_Clamp_SWAssy_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Cap for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K401 · Available to order</small></td><td>2</td><td class="unit">$4.00</td><td>$8.00</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Female Straight Swivel Adapter, for 1/2&quot; Tube OD, 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K328 · Available to order</small></td><td>3</td><td class="unit">$15.48</td><td>$46.44</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Straight Adapter for 1/2&quot; Tube OD x 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K166 · Available to order</small></td><td>1</td><td class="unit">$4.01</td><td>$4.01</td></tr>
+<tr><td>Compact Extreme-Pressure Steel Pipe Fitting Straight Connector, 1/2 NPTF Male · zinc-plated steel<small>McMaster-Carr · 50925K141 · Available to order</small></td><td>1</td><td class="unit">$4.34</td><td>$4.34</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Female Straight Swivel Adapter, for 1/4&quot; Tube OD, 1/4 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K325 · Available to order</small></td><td>2</td><td class="unit">$12.66</td><td>$25.32</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Reducing Adapter for 1/2&quot; Female x 1/4&quot; Male Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K353 · Available to order</small></td><td>2</td><td class="unit">$7.08</td><td>$14.16</td></tr>
+<tr><td>Dash-8 tube, cut to length · zinc-plated seamless steel (four cut configurations)<small>McMaster-Carr (stock) · Tube_-8_Length · Fabrication unquoted</small></td><td>4</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Right-Angle Tee with Swivel, for 1/2&quot; Tube OD Male x Female · zinc-plated steel<small>McMaster-Carr · 50695K394 · Available to order</small></td><td>4</td><td class="unit">$20.98</td><td>$83.92</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Tee Connector for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K283 · Available to order</small></td><td>2</td><td class="unit">$10.33</td><td>$20.66</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Inline Tee Adapter for 1/2&quot; Tube OD x 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K385 · Available to order</small></td><td>1</td><td class="unit">$16.48</td><td>$16.48</td></tr>
+<tr><td>Nut for 1/2&quot; Tube OD 37 Degree Flared Fitting for Steel Tubing · zinc-plated steel<small>McMaster-Carr · 50695K228 · Available to order</small></td><td>10</td><td class="unit">$1.64</td><td>$16.40</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing 90 Degree Adapter with Swivel, for 1/2&quot; Tube OD Male x Female · zinc-plated steel<small>McMaster-Carr · 50695K364 · Available to order</small></td><td>1</td><td class="unit">$13.55</td><td>$13.55</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male 90 Degree Elbow Adapter for 1/2&quot; Tube OD, 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K186 · Available to order</small></td><td>1</td><td class="unit">$8.49</td><td>$8.49</td></tr>
+<tr><td>Pressure Transmitter 1-5V DC Voltage Output, DIN C Connection, 0-1000 PSI<small>McMaster-Carr · 3196K345 · Available to order</small></td><td>2</td><td class="unit">$176.28</td><td>$352.56</td></tr>
+<tr><td>Cryogenic check valve, KCV-500B<small>Generant · KCV_500B-Cryogenic Check Valve · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Cryogenic relief valve, CRVP4-500B<small>Generant · CRVP4_500B-Cryogenic Relief Valve · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Threaded Pressure-Relief Disc Remote-Discharge, Burst At 700 PSI, 1/2 NPT Inlet<small>McMaster-Carr · 4412T237_Pressure_Relief_Disc_REFERENCE · Reference only</small></td><td>1</td><td class="unit">$292.50</td><td>—</td></tr>
+<tr><td>Brass Body On/Off Valve with Lever Handle, 1/2 NPT Female x 1/2 NPT Male<small>McMaster-Carr · 47865K43 · Available to order</small></td><td>1</td><td class="unit">$18.33</td><td>$18.33</td></tr>
+<tr><td>Mounting bolts<small></small></td><td>—</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Mounting lock nuts<small></small></td><td>—</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>3 ft tube stock allowance · zinc-plated seamless steel · ½ in. OD × 0.035 in. wall<small>McMaster-Carr · 9922K172 · Stock allowance</small></td><td>1</td><td class="unit">$41.93</td><td>$41.93</td></tr>
+</tbody>
+<tbody data-sheet="4" hidden>
+<tr><td>Fuel bottom mounting plate (shared CAD geometry)<small>Unassigned · Bottom_LOX_Mount_Plate_SWP_preliminary · No quote</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator electronics housing<small>Unassigned · Actuator_Electronics_Housing_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Fuel pneumatic ball valve assembly<small>Project assembly · Pneumatic_Ball_Valve_SWAssy_preliminary · Assembly reference</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Universal Air Actuator for Flow-Control Valves Double Acting, 187 in.-lbs. @ 80 PSI Torque<small>McMaster-Carr · 49935K91 · Available to order</small></td><td>2</td><td class="unit">$198.55</td><td>$397.10</td></tr>
+<tr><td>316 Stainless Steel Easy-Maintenance On/Off Valve with Lockable Handle, PTFE Seat, 1/2 NPT Female<small>McMaster-Carr · 4632K143 · Available to order</small></td><td>2</td><td class="unit">$69.60</td><td>$139.20</td></tr>
+<tr><td>Actuator mounting plate<small>Unassigned · Actuator_Mounting_Plate_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Valve mounting plate<small>Unassigned · Valve_Mounting_Plate_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Actuator-to-valve coupler<small>Unassigned · Coupler_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Female Threaded Round Standoff Aluminum, 3/8&quot; OD, 1&quot; Long, 10-32 Thread Size<small>McMaster-Carr · 93330A623 · Available to order</small></td><td>8</td><td class="unit">$1.89</td><td>$15.12</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Straight Adapter for 1/4&quot; Tube OD x 1/8 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K161 · Available to order</small></td><td>4</td><td class="unit">$1.99</td><td>$7.96</td></tr>
+<tr><td>Actuator side support bracket<small>Unassigned · Actuator_Bracket_Side_SWP_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Cap for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K401 · Available to order</small></td><td>4</td><td class="unit">$4.00</td><td>$16.00</td></tr>
+<tr><td>Nut for 1/2&quot; Tube OD 37 Degree Flared Fitting for Steel Tubing · zinc-plated steel<small>McMaster-Carr · 50695K228 · Available to order</small></td><td>4</td><td class="unit">$1.64</td><td>$6.56</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Tee Connector for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K283 · Available to order</small></td><td>1</td><td class="unit">$10.33</td><td>$10.33</td></tr>
+<tr><td>Zinc-plated carbon steel run tee, 1/2&quot; male JIC × 1/2&quot; male NPTF × 1/2&quot; male JIC<small>Titan Fittings · 2605-08-08-08 · Stock unconfirmed</small></td><td>1</td><td class="unit">$14.05</td><td>$14.05</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Inline Tee with Swivel, for 1/2&quot; Tube OD Male x Female · zinc-plated steel<small>McMaster-Carr · 50695K389 · Available to order</small></td><td>1</td><td class="unit">$19.95</td><td>$19.95</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Straight Adapter for 1/2&quot; Tube OD x 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K166 · Available to order</small></td><td>2</td><td class="unit">$4.01</td><td>$8.02</td></tr>
+<tr><td>Compact Extreme-Pressure Steel Pipe Fitting Straight Connector, 1/2 NPTF Male · zinc-plated steel<small>McMaster-Carr · 50925K141 · Available to order</small></td><td>2</td><td class="unit">$4.34</td><td>$8.68</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Female Straight Connector with Swivel, for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K338 · Available to order</small></td><td>2</td><td class="unit">$44.86</td><td>$89.72</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male 90 Degree Elbow Adapter for 1/2&quot; Tube OD, 1/2 NPTF · zinc-plated steel<small>McMaster-Carr · 50695K186 · Available to order</small></td><td>1</td><td class="unit">$8.49</td><td>$8.49</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male 90 Degree Elbow Connector for 1/2&quot; Tube OD · zinc-plated steel<small>McMaster-Carr · 50695K369 · Available to order</small></td><td>1</td><td class="unit">$8.62</td><td>$8.62</td></tr>
+<tr><td>37 Degree Flared Fitting for Steel Tubing Male Through-Wall Connector for 1/4&quot; Tube OD<small>McMaster-Carr · 50695K343 · Available to order</small></td><td>4</td><td class="unit">$9.78</td><td>$39.12</td></tr>
+<tr><td>1.688 in. vibration clamp assembly<small>Project assembly · 1.688in_Vibration_Clamp_SWAssy_preliminary · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>Cryogenic check valve, KCV-500B<small>Generant · KCV_500B-Cryogenic Check Valve · No quote</small></td><td>2</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>90° dash-8 tube, long · zinc-plated seamless steel<small>McMaster-Carr (stock) · 90deg_Tube_-8_Long · Fabrication unquoted</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>90° dash-8 tube, short · zinc-plated seamless steel<small>McMaster-Carr (stock) · 90deg_Tube_-8_Short · Fabrication unquoted</small></td><td>1</td><td class="unit">—</td><td>—</td></tr>
+<tr><td>3 ft tube stock allowance · zinc-plated seamless steel · ½ in. OD × 0.035 in. wall<small>McMaster-Carr · 9922K172 · Stock allowance</small></td><td>1</td><td class="unit">$41.93</td><td>$41.93</td></tr>
+</tbody>
+</table>
+            <p hidden style="padding:1rem">No matching parts. Try a different search or plate.</p>
+          </div>
+          <div class="filters note"><span>— indicates a quantity or price left blank in the workbook.</span>
+            <a href="../assets/docs/BOM_Monolith_Plates.xlsx" download>Download Excel workbook ↓</a>
+          </div>
+        </details>
+        <script>
+          (() => {
+            const bom = document.getElementById('bom');
+            const plate = bom.querySelector('select');
+            const search = bom.querySelector('input');
+            const parts = bom.querySelector('.parts');
+            const sheets = bom.querySelectorAll('tbody');
+            const update = () => {
+              const words = search.value.trim().toLowerCase().split(/\s+/);
+              let count = 0;
+              for (const sheet of sheets) {
+                sheet.hidden = sheet.dataset.sheet !== plate.value;
+                if (sheet.hidden) continue;
+                for (const row of sheet.rows) {
+                  const name = row.cells[0].textContent.toLowerCase();
+                  row.hidden = !words.every(word => name.includes(word));
+                  if (!row.hidden) count++;
+                }
+              }
+              bom.querySelector('th.unit').hidden = plate.value === '0';
+              bom.querySelector('[role="status"]').textContent = count + (count === 1 ? ' item' : ' items');
+              parts.querySelector('p').hidden = count !== 0;
+              parts.scrollTop = 0;
+            };
+            plate.addEventListener('change', update);
+            search.addEventListener('input', update);
+            update();
+          })();
+        </script>
+        <div class="reveal prose">
+          <p>By the December 2026 critical design review, I’d documented all four assemblies. The next person working on Monolith could finally do what I’d wanted to do on day one &mdash; pick a fitting in SolidWorks and find its part number in the bill of materials.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="s8">
+      <div class="wrap">
+        <div class="dim-heading">
+          <span class="tick left" aria-hidden="true"></span>
+          <h2 class="label" id="s8">8 &mdash; Critical Design Review</h2>
+          <span class="tick right" aria-hidden="true"></span>
+        </div>
+        <div class="prose"><p>Here’s the presentation from our December 2026 critical design review. If you’re curious how the plumbing in the photos relates to the schematic, start on page 5. The next few slides pair each assembly with its part of the diagram.</p></div>
+        <div class="pdf-preview deck" role="region" aria-label="Monolith design review" tabindex="0">
+          <select aria-label="Jump to a review section">
+            <option value="" disabled>Jump to a section</option>
+            <option value="1" selected>Introduction</option>
+            <option value="5">Piping and instrumentation diagram</option>
+            <option value="19">Upper plates</option>
+            <option value="31">Lower plates</option>
+            <option value="50">Lower plate pressure loss</option>
+            <option value="63">LOX boil-off results</option>
+          </select>
+          <figure>
+            <img class="zoomable" src="../assets/img/parsec/review/1.webp" loading="lazy" width="1920" height="1080" alt="Monolith Plates 2.0 critical design review, page 1">
+            <figcaption><button type="button" class="btn" disabled>Previous</button><span aria-live="polite">Page 1 / 74</span><button type="button" class="btn">Next</button></figcaption>
+          </figure>
+        </div>
+        <script>
+          (() => {
+            const deck = document.querySelector('.deck');
+            const image = deck.querySelector('img');
+            const [prev, next] = deck.querySelectorAll('button');
+            const jump = deck.querySelector('select');
+            let page = 1;
+            function show(n) {
+              page = Math.min(74, Math.max(1,n));
+              image.src = '../assets/img/parsec/review/' + page + '.webp';
+              image.alt = 'Monolith Plates 2.0 critical design review, page ' + page;
+              image.setAttribute('aria-label', 'Enlarge ' + image.alt);
+              deck.querySelector('figcaption span').textContent = 'Page ' + page + ' / 74';
+              const focus = document.activeElement;
+              prev.disabled = page === 1;
+              next.disabled = page === 74;
+              if (focus === prev && prev.disabled) next.focus({preventScroll:true});
+              if (focus === next && next.disabled) prev.focus({preventScroll:true});
+              image.dataset.page = String(page);
+              jump.value = Array.from(jump.options).some(option => option.value === String(page)) ? String(page) : '';
+            }
+            deck.addEventListener('reviewpage', event => show(event.detail));
+            jump.addEventListener('change', () => show(Number(jump.value)));
+            prev.onclick = () => show(page - 1);
+            next.onclick = () => show(page + 1);
+            deck.addEventListener('keydown', event => {
+              if (event.target === jump || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+              event.preventDefault();
+              if (event.key === 'ArrowRight') show(page + 1);
+              if (event.key === 'ArrowLeft') show(page - 1);
+            });
+          })();
+        </script>
+        <a class="doc-link" href="../assets/docs/monolith-review.pdf" target="_blank" rel="noopener">
+          <span class="doc-icon">PDF</span><span><span class="doc-title">Monolith Plates 2.0</span><span class="doc-meta">Critical design review · 74 pages · 5.1 MB</span></span>
+        </a>
+        <a class="doc-link" href="../assets/docs/CDR_Monolith_Plates.pptx" download>
+          <span class="doc-icon">PPTX</span><span><span class="doc-title">Download the PowerPoint</span><span class="doc-meta">Includes speaker notes and media · File attachments shown as previews · 25.6 MB</span></span>
+        </a>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <nav class="project-nav" aria-label="Project navigation">
+        <a href="fsri-biosensors.html">
+          <span class="pn-dir">&larr; Previous</span>
+          <span class="pn-title">Biostimulant Earbud</span>
+        </a>
+        <a href="morphing-nose-cone.html" class="next">
+          <span class="pn-dir">Next &rarr;</span>
+          <span class="pn-title">Morphing Nose Cone</span>
+        </a>
+      </nav>
+    </div>
+  </main>
+
+  <footer id="contact" class="titleblock">
+    <div class="wrap">
+      <div class="titleblock-grid">
+        <div class="tb-cell">
+          <span class="tb-label">Drawn by</span>
+          <span class="tb-value">DANIEL OTT</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Project</span>
+          <span class="tb-value">PRJ-007 &middot; MONOLITH</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Contact</span>
+          <span class="tb-value">
+            <a href="mailto:dott@caltech.edu">DOTT@CALTECH.EDU</a>
+          </span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Links</span>
+          <span class="tb-value tb-links">
+            <a href="https://www.linkedin.com/in/daniel-ott-aerospace" rel="me noopener" target="_blank">LINKEDIN</a>
+          </span>
+        </div>
+      </div>
+      <div class="tb-bottom">
+        <span>Scale 1:1 &middot; Units SI</span>
+        <span>Rev A &middot; Sheet 8 of 8</span>
+        <span>&copy; 2026 Daniel Ott</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/main.js" defer></script>
+</body>
+</html>
