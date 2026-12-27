@@ -61,9 +61,27 @@
     .doc-link .doc-meta { display:block; margin-top:.35rem; }
     .deck { display:block; padding:clamp(6px,1.6vw,18px); }
     .deck figure { width:100%; }
-    .deck figcaption { display:grid; align-items:center; grid-template-columns:1fr auto 1fr; font-size:.8rem; }
-    .deck button { padding:8px; justify-self:start; }
-    .deck button:last-child { justify-self:end; }
+    .deck figcaption {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      width: 100%;
+      max-width: none;
+      text-align: center;
+      font-size: .8rem;
+    }
+
+    .deck button {
+      width: 100px;
+      padding: 8px;
+      justify-content: center;
+    }
+
+    .deck figcaption span {
+      text-align: center;
+      white-space: nowrap;
+    }
     .deck button:disabled { opacity:.45; cursor:default; }
     .deck select { width:100%; margin-bottom:12px; color:var(--ink); background:var(--paper-raised); border:1px solid var(--line); padding:10px; font: .84rem var(--font-mono); }
     @media(max-width:480px) { .deck button, .deck figcaption { font-size:.68rem; letter-spacing:0; } }
